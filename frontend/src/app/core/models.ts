@@ -1,0 +1,54 @@
+// Shapes of the API responses (specs/001-capilo-booking-v0/contracts/rest-api.md)
+
+export type Role = 'ADMIN' | 'MANAGER';
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED';
+export type BookingOrigin = 'REQUEST' | 'MANUAL';
+
+export interface BusinessSummary {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface Me {
+  email: string;
+  role: Role;
+  businesses: BusinessSummary[];
+}
+
+export interface ApiError {
+  message: string;
+  field?: string;
+}
+
+export interface ServiceItem {
+  id: number;
+  name: string;
+  durationMinutes: number;
+  price: number;
+  active?: boolean;
+}
+
+export interface Slots {
+  date: string;
+  slots: string[];
+}
+
+export interface BookingItem {
+  id: number;
+  clientName: string;
+  clientPhone: string;
+  serviceName: string;
+  startsAt: string;
+  endsAt: string;
+  status: BookingStatus;
+  origin: BookingOrigin;
+}
+
+export const STATUS_LABELS: Record<BookingStatus, string> = {
+  PENDING: 'Pendiente',
+  CONFIRMED: 'Confirmada',
+  REJECTED: 'Rechazada',
+};
+
+export const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];

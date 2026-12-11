@@ -1,0 +1,21 @@
+# Base de datos permanente de Capilo para desarrollo.
+# Primera vez: docker compose -f backend/compose.db.yml up -d
+# Después arranca sola con Docker Desktop y los datos quedan en el volumen capilo-db-data.
+# La clave se lee de backend/.env (CAPILO_DB_PASSWORD); nunca se escribe aquí (Principio V).
+services:
+  capilo-db:
+    image: postgres:18
+    container_name: capilo-db
+    restart: unless-stopped
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_DB: capilo
+      POSTGRES_USER: capilo
+      POSTGRES_PASSWORD: ${CAPILO_DB_PASSWORD:?Define CAPILO_DB_PASSWORD en backend/.env}
+    volumes:
+      - capilo-db-data:/var/lib/postgresql
+
+volumes:
+  capilo-db-data:
+    name: capilo-db-data
