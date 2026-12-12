@@ -16,7 +16,7 @@ import { MessageComponent } from '../shared/message.component';
     <div class="auth-page">
       <section class="auth-card">
         <!-- Logo pendiente: reemplazar este texto por la imagen cuando esté lista -->
-        <div class="logo" aria-hidden="true">Capilo</div>
+        <div class="logo"><img src="/logo.png" alt="" width="180" height="48" /></div>
         <h1>¿Olvidaste tu contraseña?</h1>
         @switch (step()) {
           @case ('phone') {

@@ -18,7 +18,7 @@ import { PendingCredentialsService } from './pending-credentials.service';
     <div class="auth-page">
       <section class="auth-card">
         <!-- Logo pendiente: reemplazar este texto por la imagen cuando esté lista -->
-        <div class="logo" aria-hidden="true">Capilo</div>
+        <div class="logo"><img src="/logo.png" alt="" width="180" height="48" /></div>
         <h1>Ingresar</h1>
         @if (activada()) {
           <app-message

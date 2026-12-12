@@ -9,7 +9,7 @@ import { AuthService } from './core/auth.service';
   template: `
     <header class="app-header">
       <div class="inner">
-        <a class="brand" routerLink="/">Capilo</a>
+        <a class="brand" routerLink="/"><img src="/logo.png" alt="Capilo" width="108" height="29" /></a>
         @if (auth.me(); as me) {
           <div class="row">
             @if (me.role === 'MANAGER') {

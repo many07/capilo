@@ -256,10 +256,21 @@ button:disabled {
 }
 
 .brand {
-  font-weight: 800;
-  font-size: 1.2rem;
-  color: var(--color-primary);
-  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Logo: 481×128 image, shown at 29 px on mobile and 36 px on desktop */
+.brand img {
+  display: block;
+  height: 29px;
+  width: auto;
+}
+
+@media (min-width: 768px) {
+  .brand img {
+    height: 36px;
+  }
 }
 
 /* Tables become cards on mobile */
@@ -334,11 +345,14 @@ table {
 
 /* Placeholder until the logo image exists */
 .auth-card .logo {
-  text-align: center;
-  font-size: 1.8rem;
-  font-weight: 800;
-  color: var(--color-primary);
+  display: flex;
+  justify-content: center;
   margin-bottom: 8px;
+}
+
+.auth-card .logo img {
+  height: 48px;
+  width: auto;
 }
 
 .auth-card h1 {

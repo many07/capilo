@@ -44,7 +44,7 @@ const INVALID_USERNAME =
     <div class="auth-page">
       <section class="auth-card">
         <!-- Logo pendiente: reemplazar este texto por la imagen cuando esté lista -->
-        <div class="logo" aria-hidden="true">Capilo</div>
+        <div class="logo"><img src="/logo.png" alt="" width="180" height="48" /></div>
         <h1>Crear cuenta</h1>
         <p class="step-indicator">
           Paso {{ step() }} de 3 · <strong>{{ title() }}</strong>

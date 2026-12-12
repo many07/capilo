@@ -20,7 +20,7 @@ const RESEND_WAIT_MS = 60_000;
     <div class="auth-page">
       <section class="auth-card">
         <!-- Logo pendiente: reemplazar este texto por la imagen cuando esté lista -->
-        <div class="logo" aria-hidden="true">Capilo</div>
+        <div class="logo"><img src="/logo.png" alt="" width="180" height="48" /></div>
         <h1>Confirma tu teléfono</h1>
         <p class="intro">
           Te enviamos un código de 6 dígitos por {{ channelName() }} al
