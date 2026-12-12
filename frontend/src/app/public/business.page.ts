@@ -22,15 +22,22 @@ import { PublicApiService, PublicBusiness } from './public-api.service';
 
       @if (statusLink()) {
         <div class="card">
-          <app-message kind="success" text="Recibimos tu solicitud. Está a la espera de aprobación del negocio." />
+          <app-message
+            kind="success"
+            text="Recibimos tu solicitud. Está a la espera de aprobación del negocio."
+          />
           <p>
-            <strong>{{ service()?.name }}</strong> ·
-            {{ date() | date: 'EEEE d MMMM y' }} · {{ slot() }}
+            <strong>{{ service()?.name }}</strong> · {{ date() | date: 'EEEE d MMMM y' }} ·
+            {{ slot() }}
           </p>
           <p>Guarda este enlace para consultar si tu cita fue confirmada:</p>
-          <p><a [href]="statusLink()">{{ statusLink() }}</a></p>
+          <p>
+            <a [href]="statusLink()">{{ statusLink() }}</a>
+          </p>
           <div class="row">
-            <button type="button" (click)="copyLink()">{{ copied() ? '¡Copiado!' : 'Copiar enlace' }}</button>
+            <button type="button" (click)="copyLink()">
+              {{ copied() ? '¡Copiado!' : 'Copiar enlace' }}
+            </button>
             <button type="button" class="secondary" (click)="restart()">Pedir otra cita</button>
           </div>
         </div>
@@ -43,10 +50,16 @@ import { PublicApiService, PublicBusiness } from './public-api.service';
             [class.selected]="service()?.id === s.id"
             (click)="chooseService(s)"
           >
-            <span><strong>{{ s.name }}</strong></span>
+            <span
+              ><strong>{{ s.name }}</strong></span
+            >
             <span class="muted">
               {{ s.durationMinutes }} min aprox. ·
-              {{ s.price === 0 ? 'Gratis' : (s.price | currency: 'DOP' : 'RD$ ' : '1.0-2') }}
+              @if (s.price === null) {
+                Precio a consultar
+              } @else {
+                {{ s.price === 0 ? 'Gratis' : (s.price | currency: 'DOP' : 'RD$ ' : '1.0-2') }}
+              }
             </span>
           </button>
         } @empty {
@@ -57,14 +70,24 @@ import { PublicApiService, PublicBusiness } from './public-api.service';
           <h2>2. Elige fecha y hora</h2>
           <label>
             Fecha
-            <input type="date" [min]="today" [value]="date()" (change)="chooseDate($any($event.target).value)" />
+            <input
+              type="date"
+              [min]="today"
+              [value]="date()"
+              (change)="chooseDate($any($event.target).value)"
+            />
           </label>
           @if (loadingSlots()) {
             <p class="muted">Buscando horarios…</p>
           } @else {
             <div class="slots" style="margin-top: 12px">
               @for (time of slots(); track time) {
-                <button type="button" [class.secondary]="slot() !== time" [class.selected]="slot() === time" (click)="slot.set(time)">
+                <button
+                  type="button"
+                  [class.secondary]="slot() !== time"
+                  [class.selected]="slot() === time"
+                  (click)="slot.set(time)"
+                >
                   {{ time }}
                 </button>
               } @empty {
@@ -81,12 +104,21 @@ import { PublicApiService, PublicBusiness } from './public-api.service';
               <label>
                 Nombre completo
                 <input formControlName="clientName" maxlength="120" autocomplete="name" />
-                @if (field() === 'clientName') { <span class="field-error">{{ error() }}</span> }
+                @if (field() === 'clientName') {
+                  <span class="field-error">{{ error() }}</span>
+                }
               </label>
               <label>
                 Teléfono
-                <input type="tel" formControlName="clientPhone" autocomplete="tel" placeholder="809-555-1234" />
-                @if (field() === 'clientPhone') { <span class="field-error">{{ error() }}</span> }
+                <input
+                  type="tel"
+                  formControlName="clientPhone"
+                  autocomplete="tel"
+                  placeholder="809-555-1234"
+                />
+                @if (field() === 'clientPhone') {
+                  <span class="field-error">{{ error() }}</span>
+                }
               </label>
               @if (field() !== 'clientName' && field() !== 'clientPhone') {
                 <app-message [text]="error()" />

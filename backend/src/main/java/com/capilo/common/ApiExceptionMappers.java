@@ -16,12 +16,17 @@ public class ApiExceptionMappers {
 
     @ServerExceptionMapper
     public Response businessRule(ApiExceptions.BusinessRule e) {
-        return Response.status(409).entity(ApiError.of(e.getMessage())).build();
+        return Response.status(409).entity(new ApiError(e.getMessage(), e.field)).build();
     }
 
     @ServerExceptionMapper
     public Response unavailable(ApiExceptions.Unavailable e) {
         return Response.status(503).entity(ApiError.of(e.getMessage())).build();
+    }
+
+    @ServerExceptionMapper
+    public Response tooSoon(ApiExceptions.TooSoon e) {
+        return Response.status(429).entity(ApiError.of(e.getMessage())).build();
     }
 
     @ServerExceptionMapper

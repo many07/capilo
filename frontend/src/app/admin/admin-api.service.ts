@@ -4,6 +4,9 @@ import { firstValueFrom } from 'rxjs';
 
 export interface ManagerRef {
   id: number;
+  username: string;
+  fullName: string;
+  phone: string;
   email: string;
   blocked: boolean;
 }
@@ -17,6 +20,9 @@ export interface AdminBusiness {
 
 export interface AdminManager {
   id: number;
+  username: string;
+  fullName: string;
+  phone: string;
   email: string;
   blocked: boolean;
   businesses: { id: number; name: string }[];
@@ -36,11 +42,15 @@ export class AdminApiService {
   }
 
   grant(businessId: number, userId: number): Promise<unknown> {
-    return firstValueFrom(this.http.put(`/api/admin/businesses/${businessId}/managers/${userId}`, null));
+    return firstValueFrom(
+      this.http.put(`/api/admin/businesses/${businessId}/managers/${userId}`, null),
+    );
   }
 
   revoke(businessId: number, userId: number): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/admin/businesses/${businessId}/managers/${userId}`));
+    return firstValueFrom(
+      this.http.delete(`/api/admin/businesses/${businessId}/managers/${userId}`),
+    );
   }
 
   setBlocked(userId: number, blocked: boolean): Promise<unknown> {

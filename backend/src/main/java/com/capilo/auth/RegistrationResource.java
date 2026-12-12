@@ -1,8 +1,7 @@
 package com.capilo.auth;
 
-import com.capilo.business.Business;
-import com.capilo.business.BusinessAccess;
-import com.capilo.business.SlugGenerator;
+import com.capilo.auth.VerificationCode.Channel;
+import com.capilo.auth.VerificationCode.Purpose;
 import com.capilo.common.ApiExceptions;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.inject.Inject;
@@ -12,82 +11,76 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;
 
 /**
- * Manager self-registration (RF-32): creates the account, the business and the access, all pending
- * until the emailed code is confirmed (spec 002, RF-01). A pending email can register again (RF-06).
+ * Account registration (spec 003, RF-01 to RF-04, RF-07): creates only the account, pending until
+ * the code sent to the phone is confirmed. No business is created here.
  */
 @Path("/auth/register")
 public class RegistrationResource {
 
-    private static final int MAX_BUSINESS_NAME = 120;
-
-    public record RegisterRequest(String email, String password, String businessName) {
+    public record RegisterRequest(String username, String fullName, String phone, String email, String documentType,
+                                  String documentNumber, String password) {
     }
 
-    public record RegisterResponse(String email, boolean pending) {
+    public record RegisterResponse(String phone, Channel channel, boolean pending) {
     }
 
     @Inject
-    EmailVerificationService verification;
+    VerificationCodeService codes;
 
     @POST
     @Transactional
     public Response register(RegisterRequest request) {
         if (request == null) {
-            throw ApiExceptions.invalid("email", "Ingresa un correo válido.");
+            throw ApiExceptions.invalid("fullName", "Escribe tu nombre completo.");
         }
+        String username = Credentials.requireUsername(request.username());
+        String fullName = Credentials.requireFullName(request.fullName());
+        String phone = Credentials.requirePhone(request.phone());
         String email = Credentials.requireEmail(request.email());
+        AppUser.DocumentType documentType = Credentials.requireDocumentType(request.documentType());
+        String documentNumber = Credentials.requireDocument(documentType, request.documentNumber());
         Credentials.requirePassword("password", request.password());
-        String businessName = request.businessName() == null ? "" : request.businessName().trim();
-        if (businessName.isEmpty() || businessName.length() > MAX_BUSINESS_NAME) {
-            throw ApiExceptions.invalid("businessName", "Ingresa el nombre de tu negocio (máximo 120 caracteres).");
+
+        AppUser account = AppUser.<AppUser>find("phone", phone).firstResult();
+        if (account != null && account.phoneVerified) {
+            throw ApiExceptions.taken("phone", "Ya existe una cuenta con ese teléfono.");
         }
-        AppUser existing = AppUser.findByEmail(email).orElse(null);
-        if (existing != null && existing.emailVerified) {
-            throw ApiExceptions.rule("Ya existe una cuenta con ese correo.");
+        if (AppUser.count("email = ?1 and phoneVerified = true", email) > 0) {
+            throw ApiExceptions.taken("email", "Ya existe una cuenta con ese correo.");
         }
-        if (existing != null) {
-            updatePending(existing, request.password(), businessName);
-            if (verification.canResend(existing)) {
-                verification.sendNewCode(existing);
-            }
+        if (AppUser.count("documentType = ?1 and documentNumber = ?2 and phoneVerified = true",
+                documentType, documentNumber) > 0) {
+            throw ApiExceptions.taken("documentNumber", "Ya existe una cuenta con ese documento.");
+        }
+        // Unique among all accounts, active or pending; the pending account being replaced does not count
+        Long ownId = account == null ? null : account.id;
+        if (AppUser.findByUsername(username).filter(other -> !other.id.equals(ownId)).isPresent()) {
+            throw ApiExceptions.taken("username", Credentials.USERNAME_TAKEN);
+        }
+
+        boolean again = account != null;
+        if (!again) {
+            account = new AppUser();
+            account.phone = phone;
+            account.role = AppUser.ROLE_MANAGER;
+        }
+        // Re-registering a pending phone: the newest data wins (RF-07)
+        account.username = username;
+        account.fullName = fullName;
+        account.email = email;
+        account.documentType = documentType;
+        account.documentNumber = documentNumber;
+        account.passwordHash = BcryptUtil.bcryptHash(request.password());
+        account.persist();
+
+        Channel channel;
+        if (!again) {
+            channel = codes.issue(account, Purpose.PHONE, false);
+        } else if (codes.canResend(account, Purpose.PHONE)) {
+            channel = codes.issue(account, Purpose.PHONE, true);
         } else {
-            createPending(email, request.password(), businessName);
+            channel = VerificationCode.latestNotVoided(account.id, Purpose.PHONE).map(c -> c.channel).orElse(Channel.SMS);
         }
-        return Response.status(201).entity(new RegisterResponse(email, true)).build();
-    }
-
-    private void createPending(String email, String password, String businessName) {
-        AppUser manager = new AppUser();
-        manager.email = email;
-        manager.passwordHash = BcryptUtil.bcryptHash(password);
-        manager.role = AppUser.ROLE_MANAGER;
-        manager.emailVerified = false;
-        manager.persist();
-
-        Business business = new Business();
-        business.name = businessName;
-        business.slug = SlugGenerator.uniqueSlug(businessName);
-        business.pendingVerification = true;
-        business.persist();
-
-        BusinessAccess access = new BusinessAccess();
-        access.businessId = business.id;
-        access.userId = manager.id;
-        access.persist();
-
-        verification.sendNewCode(manager);
-    }
-
-    /** Re-registration of an unconfirmed email: the newest data wins (clarification 2026-12-06). */
-    private void updatePending(AppUser manager, String password, String businessName) {
-        manager.passwordHash = BcryptUtil.bcryptHash(password);
-        BusinessAccess.<BusinessAccess>find("userId", manager.id).stream()
-                .map(access -> Business.<Business>findById(access.businessId))
-                .filter(business -> business != null && business.pendingVerification)
-                .filter(business -> !business.name.equals(businessName))
-                .forEach(business -> {
-                    business.name = businessName;
-                    business.slug = SlugGenerator.uniqueSlug(businessName);
-                });
+        return Response.status(201).entity(new RegisterResponse(phone, channel, true)).build();
     }
 }

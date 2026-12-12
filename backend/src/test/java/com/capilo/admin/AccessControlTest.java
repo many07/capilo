@@ -86,7 +86,7 @@ class AccessControlTest {
 
         given().cookie(COOKIE, session).get("/api/businesses/" + s.businessB()).then().statusCode(401);
         given().contentType(ContentType.URLENC)
-                .formParam("email", s.managerEmail()).formParam("password", TestData.PASSWORD)
+                .formParam("login", TestData.phoneOf(s.managerEmail())).formParam("password", TestData.PASSWORD)
                 .when().post("/api/auth/login")
                 .then().statusCode(401);
 

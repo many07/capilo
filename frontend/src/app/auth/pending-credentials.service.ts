@@ -1,28 +1,28 @@
 import { Injectable } from '@angular/core';
 
 export interface PendingCredentials {
-  email: string;
+  phone: string;
   password: string;
 }
 
 /**
- * Keeps the email and password of an account waiting for its code, so the person enters right
- * after confirming (research §8). Memory only: never written to any browser storage (Principle V),
- * so a page reload forgets them.
+ * Keeps the phone and password of an account waiting for its code, so the person enters right
+ * after confirming. Memory only: never written to any browser storage (Principle V), so a page
+ * reload forgets them.
  */
 @Injectable({ providedIn: 'root' })
 export class PendingCredentialsService {
   private credentials: PendingCredentials | null = null;
 
-  set(email: string, password: string): void {
-    this.credentials = { email, password };
+  set(phone: string, password: string): void {
+    this.credentials = { phone, password };
   }
 
-  /** Returns the stored credentials for that email and forgets them. */
-  take(email: string): PendingCredentials | null {
+  /** Returns the stored credentials for that phone and forgets them. */
+  take(phone: string): PendingCredentials | null {
     const found = this.credentials;
     this.credentials = null;
-    return found && found.email.toLowerCase() === email.toLowerCase() ? found : null;
+    return found && found.phone === phone ? found : null;
   }
 
   clear(): void {

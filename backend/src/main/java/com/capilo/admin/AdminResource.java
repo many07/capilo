@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 @RolesAllowed(AppUser.ROLE_ADMIN)
 public class AdminResource {
 
-    public record ManagerRef(Long id, String email, boolean blocked) {
+    public record ManagerRef(Long id, String username, String fullName, String phone, String email, boolean blocked) {
     }
 
     public record BusinessRef(Long id, String name) {
@@ -32,7 +32,7 @@ public class AdminResource {
     public record BusinessWithManagers(Long id, String name, String slug, List<ManagerRef> managers) {
     }
 
-    public record ManagerWithBusinesses(Long id, String email, boolean blocked, List<BusinessRef> businesses) {
+    public record ManagerWithBusinesses(Long id, String username, String fullName, String phone, String email, boolean blocked, List<BusinessRef> businesses) {
     }
 
     @GET
@@ -40,11 +40,11 @@ public class AdminResource {
     public List<BusinessWithManagers> businesses() {
         Map<Long, AppUser> managers = managersById();
         List<BusinessAccess> accesses = BusinessAccess.listAll();
-        return Business.<Business>list("pendingVerification = false order by name").stream()
+        return Business.<Business>list("order by name").stream()
                 .map(b -> new BusinessWithManagers(b.id, b.name, b.slug, accesses.stream()
                         .filter(a -> a.businessId.equals(b.id) && managers.containsKey(a.userId))
                         .map(a -> managers.get(a.userId))
-                        .map(u -> new ManagerRef(u.id, u.email, u.blocked))
+                        .map(u -> new ManagerRef(u.id, u.username, u.fullName, u.phone, u.email, u.blocked))
                         .toList()))
                 .toList();
     }
@@ -55,11 +55,10 @@ public class AdminResource {
         Map<Long, Business> businesses = Business.<Business>listAll().stream()
                 .collect(Collectors.toMap(b -> b.id, Function.identity()));
         List<BusinessAccess> accesses = BusinessAccess.listAll();
-        return AppUser.<AppUser>list("role = ?1 and emailVerified = true order by email", AppUser.ROLE_MANAGER).stream()
-                .map(u -> new ManagerWithBusinesses(u.id, u.email, u.blocked, accesses.stream()
+        return AppUser.<AppUser>list("role = ?1 and phoneVerified = true order by fullName", AppUser.ROLE_MANAGER).stream()
+                .map(u -> new ManagerWithBusinesses(u.id, u.username, u.fullName, u.phone, u.email, u.blocked, accesses.stream()
                         .filter(a -> a.userId.equals(u.id))
                         .map(a -> businesses.get(a.businessId))
-                        .filter(b -> !b.pendingVerification)
                         .map(b -> new BusinessRef(b.id, b.name))
                         .toList()))
                 .toList();
@@ -105,21 +104,20 @@ public class AdminResource {
     }
 
     private static Map<Long, AppUser> managersById() {
-        return AppUser.<AppUser>list("role = ?1 and emailVerified = true", AppUser.ROLE_MANAGER).stream()
+        return AppUser.<AppUser>list("role = ?1 and phoneVerified = true", AppUser.ROLE_MANAGER).stream()
                 .collect(Collectors.toMap(u -> u.id, Function.identity()));
     }
 
     private static void requireBusiness(Long businessId) {
         Business business = Business.findById(businessId);
-        // Pending registrations are invisible to the administrator (spec 002, CA-05)
-        if (business == null || business.pendingVerification) {
+        if (business == null) {
             throw ApiExceptions.notFound("El negocio no existe.");
         }
     }
 
     private static AppUser requireManager(Long userId) {
         AppUser user = AppUser.findById(userId);
-        if (user == null || !user.isManager() || !user.emailVerified) {
+        if (user == null || !user.isManager() || !user.phoneVerified) {
             throw ApiExceptions.notFound("El gestor no existe.");
         }
         return user;

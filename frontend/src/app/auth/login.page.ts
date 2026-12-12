@@ -10,6 +10,7 @@ import { Me } from '../core/models';
 import { MessageComponent } from '../shared/message.component';
 import { PendingCredentialsService } from './pending-credentials.service';
 
+/** Login with the phone or the username (spec 004, US2). */
 @Component({
   selector: 'app-login-page',
   imports: [ReactiveFormsModule, RouterLink, MessageComponent],
@@ -21,14 +22,20 @@ import { PendingCredentialsService } from './pending-credentials.service';
         <h1>Ingresar</h1>
         @if (activada()) {
           <app-message
-            text="Tu cuenta está activa. Ingresa con tu correo y contraseña."
+            text="Tu cuenta está activa. Ingresa con tu usuario o teléfono y tu contraseña."
             kind="success"
           />
         }
         <form [formGroup]="form" (ngSubmit)="submit()">
           <label>
-            Correo
-            <input type="email" formControlName="email" autocomplete="email" />
+            Teléfono o usuario
+            <input
+              formControlName="login"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="809-555-1234 o ana.perez"
+            />
           </label>
           <label>
             Contraseña
@@ -50,7 +57,7 @@ import { PendingCredentialsService } from './pending-credentials.service';
             </span>
           </label>
           <app-message [text]="error()" />
-          @if (pendingEmail()) {
+          @if (pendingPhone()) {
             <div class="row">
               <button type="button" class="secondary" (click)="sendNewCode()" [disabled]="busy()">
                 Enviar un código nuevo
@@ -63,8 +70,8 @@ import { PendingCredentialsService } from './pending-credentials.service';
           <button type="submit" class="submit" [disabled]="busy()">Ingresar</button>
         </form>
         <p class="links"><a routerLink="/olvide-contrasena">¿Olvidaste tu contraseña?</a></p>
-        <p class="links muted">¿Tienes un salón?</p>
-        <p class="links"><a routerLink="/registro">Registra tu negocio</a></p>
+        <p class="links muted">¿No tienes cuenta?</p>
+        <p class="links"><a routerLink="/registro">Crear cuenta</a></p>
       </section>
     </div>
   `,
@@ -75,18 +82,18 @@ export class LoginPage implements OnInit {
   private readonly router = inject(Router);
   private readonly pending = inject(PendingCredentialsService);
 
-  /** `?activada=1` after confirming the code without stored credentials (spec 002, research §8). */
+  /** `?activada=1` after confirming the code without stored credentials. */
   readonly activada = input<string>();
 
   readonly form = inject(FormBuilder).nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    login: ['', Validators.required],
     password: ['', Validators.required],
   });
   readonly error = signal('');
   readonly busy = signal(false);
   readonly showPassword = signal(false);
-  /** Set when the account exists, the password is right but the email is not confirmed (CA-04). */
-  readonly pendingEmail = signal('');
+  /** Set when the account exists, the password is right but the phone is not confirmed (CA-14). */
+  readonly pendingPhone = signal('');
 
   async ngOnInit(): Promise<void> {
     const me = await this.auth.ensureLoaded();
@@ -97,36 +104,40 @@ export class LoginPage implements OnInit {
 
   async submit(): Promise<void> {
     if (this.form.invalid) {
-      this.error.set('Ingresa tu correo y tu contraseña.');
+      this.error.set('Ingresa tu teléfono o usuario y tu contraseña.');
       return;
     }
     this.busy.set(true);
     this.error.set('');
-    this.pendingEmail.set('');
-    const { email, password } = this.form.getRawValue();
+    this.pendingPhone.set('');
+    const { login, password } = this.form.getRawValue();
     try {
-      this.goHome(await this.auth.login(email, password));
+      this.goHome(await this.auth.login(login, password));
     } catch {
-      if (await this.isPending(email, password)) {
-        this.pending.set(email, password);
-        this.pendingEmail.set(email);
-        this.error.set('Debes confirmar tu correo antes de ingresar.');
+      // The username may have been typed: the server answers with the phone the code goes to
+      const phone = await this.pendingPhoneOf(login.trim(), password);
+      if (phone) {
+        this.pending.set(phone, password);
+        this.pendingPhone.set(phone);
+        this.error.set('Debes confirmar tu teléfono antes de ingresar.');
       } else {
-        this.error.set('Correo o contraseña incorrectos, o la cuenta está bloqueada.');
+        this.error.set('Usuario, teléfono o contraseña incorrectos, o la cuenta está bloqueada.');
       }
     } finally {
       this.busy.set(false);
     }
   }
 
-  /** Sends a new code and opens the confirmation page (RF-07). */
+  /** Sends a new code by SMS and opens the confirmation page (CA-14). */
   async sendNewCode(): Promise<void> {
     this.busy.set(true);
     try {
       await firstValueFrom(
-        this.http.post('/api/auth/verification/resend', { email: this.pendingEmail() }),
+        this.http.post('/api/auth/verification/resend', { phone: this.pendingPhone() }),
       );
-      this.goToCode();
+      this.router.navigate(['/confirmar-telefono'], {
+        queryParams: { telefono: this.pendingPhone(), canal: 'SMS' },
+      });
     } catch (e) {
       this.error.set(apiMessage(e));
     } finally {
@@ -135,17 +146,23 @@ export class LoginPage implements OnInit {
   }
 
   goToCode(): void {
-    this.router.navigate(['/confirmar-correo'], { queryParams: { correo: this.pendingEmail() } });
+    this.router.navigate(['/confirmar-telefono'], {
+      queryParams: { telefono: this.pendingPhone() },
+    });
   }
 
-  private async isPending(email: string, password: string): Promise<boolean> {
+  /** Phone of the pending account for that login and password, or null (research §6). */
+  private async pendingPhoneOf(login: string, password: string): Promise<string | null> {
     try {
       const status = await firstValueFrom(
-        this.http.post<{ pending: boolean }>('/api/auth/verification/status', { email, password }),
+        this.http.post<{ pending: boolean; phone: string }>('/api/auth/verification/status', {
+          login,
+          password,
+        }),
       );
-      return status.pending;
+      return status.pending ? status.phone : null;
     } catch {
-      return false;
+      return null;
     }
   }
 
@@ -155,7 +172,7 @@ export class LoginPage implements OnInit {
     } else if (me.businesses.length > 0) {
       this.router.navigate(['/gestion', me.businesses[0].id]);
     } else {
-      this.router.navigate(['/sin-permiso']);
+      this.router.navigate(['/negocios/nuevo']);
     }
   }
 }

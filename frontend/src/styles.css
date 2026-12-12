@@ -15,7 +15,12 @@
   --color-pending: #9a6a00;
   --radius: 10px;
   --space: 16px;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   color: var(--color-text);
   background: var(--color-bg);
   line-height: 1.45;
@@ -394,6 +399,35 @@ table {
   margin-top: 4px;
 }
 
+/* Three-step registration (spec 004, US1) */
+.auth-card .step-indicator {
+  text-align: center;
+  color: var(--color-muted);
+  margin: -12px 0 24px;
+}
+
+.auth-card .step-indicator strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.step-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.step-actions.single {
+  grid-template-columns: 1fr;
+}
+
+.step-actions button {
+  width: 100%;
+  border-radius: 999px;
+  margin-top: 0;
+}
+
 /* Password input with a "Mostrar / Ocultar" button inside */
 .password-field {
   position: relative;
@@ -425,3 +459,4 @@ table {
 .auth-card form > app-message:empty {
   display: none;
 }
+

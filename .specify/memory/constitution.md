@@ -1,11 +1,13 @@
 <!--
 Sync Impact Report
-- Version: (template) → 1.0.0
-- Principios definidos: I. Simplicidad ante todo; II. Idioma y mercado; III. Cero alcance fantasma;
-  IV. Verificable por una persona no técnica; V. Datos del usuario con respeto;
-  VI. Accesible en escritorio y móvil
-- Secciones añadidas: Restricciones, Flujo de trabajo, Gobernanza
+- Version: 1.0.0 → 1.1.0 (MINOR: se amplía la guía del Principio V)
+- Principios modificados: V. Datos del usuario con respeto — distingue a los clientes finales
+  (solo lo imprescindible para agendar) de los gestores (datos para identificar su cuenta o su
+  negocio, cada uno con su propósito escrito en la spec)
+- Secciones añadidas: ninguna
 - Secciones eliminadas: ninguna
+- Motivo: la spec 003 pide al gestor nombre, documento, dirección y RNC; el análisis señaló que el
+  texto anterior ("solo lo imprescindible para agendar una cita") no contemplaba a los gestores
 - TODOs pendientes: ninguno
 -->
 
@@ -37,7 +39,9 @@ solo se puede verificar mirando el código, hay que reescribirlo.
 
 ### V. Datos del usuario con respeto
 
-- Se pide solo la información imprescindible para agendar una cita.
+- A los clientes finales se les pide solo la información imprescindible para agendar una cita.
+- A los gestores se les puede pedir información para identificar su cuenta o su negocio, siempre
+  que la spec diga para qué sirve cada dato. Sin un propósito escrito, no se pide.
 - Nunca se escriben claves, contraseñas ni secretos en el código; van en configuración
   externa (por ejemplo, variables de entorno).
 
@@ -64,4 +68,4 @@ pantalla se comprueba en ambos tamaños antes de darla por terminada.
   MAJOR si se quita o redefine un principio, MINOR si se añade uno, PATCH si solo se aclara.
 - Cada spec, plan y revisión debe confirmar que cumple con estos principios.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-06
+**Version**: 1.1.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-11

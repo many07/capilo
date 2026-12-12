@@ -18,7 +18,9 @@ public class MeResource {
     public record BusinessSummary(Long id, String name, String slug) {
     }
 
-    public record Me(String email, String role, List<BusinessSummary> businesses) {
+    public record Me(String username, String fullName, String phone, String email, boolean emailVerified,
+                     AppUser.DocumentType documentType, String documentNumber, String role,
+                     List<BusinessSummary> businesses) {
     }
 
     @Inject
@@ -38,7 +40,8 @@ public class MeResource {
                 .stream()
                 .map(b -> new BusinessSummary(b.id, b.name, b.slug))
                 .toList();
-        return new Me(user.email, user.role, businesses);
+        return new Me(user.username, user.fullName, user.phone, user.email, user.emailVerified, user.documentType,
+                user.documentNumber, user.role, businesses);
     }
 
     @POST

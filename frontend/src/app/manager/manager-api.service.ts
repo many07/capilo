@@ -14,7 +14,8 @@ export interface ManagedBusiness {
 export interface ServiceInput {
   name: string;
   durationMinutes: number;
-  price: number;
+  /** Null means "Precio a consultar" (spec 003, RF-17). */
+  price: number | null;
   active?: boolean;
 }
 
@@ -60,7 +61,9 @@ export class ManagerApiService {
   }
 
   createService(businessId: number, input: ServiceInput): Promise<ServiceItem> {
-    return firstValueFrom(this.http.post<ServiceItem>(`/api/businesses/${businessId}/services`, input));
+    return firstValueFrom(
+      this.http.post<ServiceItem>(`/api/businesses/${businessId}/services`, input),
+    );
   }
 
   updateService(businessId: number, serviceId: number, input: ServiceInput): Promise<ServiceItem> {
@@ -71,7 +74,9 @@ export class ManagerApiService {
 
   // Opening hours (HU2)
   openingHours(businessId: number): Promise<OpeningRange[]> {
-    return firstValueFrom(this.http.get<OpeningRange[]>(`/api/businesses/${businessId}/opening-hours`));
+    return firstValueFrom(
+      this.http.get<OpeningRange[]>(`/api/businesses/${businessId}/opening-hours`),
+    );
   }
 
   createOpeningRange(businessId: number, input: Omit<OpeningRange, 'id'>): Promise<OpeningRange> {
@@ -80,14 +85,20 @@ export class ManagerApiService {
     );
   }
 
-  updateOpeningRange(businessId: number, rangeId: number, input: Omit<OpeningRange, 'id'>): Promise<OpeningRange> {
+  updateOpeningRange(
+    businessId: number,
+    rangeId: number,
+    input: Omit<OpeningRange, 'id'>,
+  ): Promise<OpeningRange> {
     return firstValueFrom(
       this.http.put<OpeningRange>(`/api/businesses/${businessId}/opening-hours/${rangeId}`, input),
     );
   }
 
   deleteOpeningRange(businessId: number, rangeId: number): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/businesses/${businessId}/opening-hours/${rangeId}`));
+    return firstValueFrom(
+      this.http.delete(`/api/businesses/${businessId}/opening-hours/${rangeId}`),
+    );
   }
 
   // Quota (HU5)
@@ -107,7 +118,9 @@ export class ManagerApiService {
   }
 
   updateBlock(businessId: number, blockId: number, input: BlockInput): Promise<Block> {
-    return firstValueFrom(this.http.put<Block>(`/api/businesses/${businessId}/blocks/${blockId}`, input));
+    return firstValueFrom(
+      this.http.put<Block>(`/api/businesses/${businessId}/blocks/${blockId}`, input),
+    );
   }
 
   deleteBlock(businessId: number, blockId: number): Promise<unknown> {
@@ -115,34 +128,49 @@ export class ManagerApiService {
   }
 
   // Bookings (HU1, HU6, HU8)
-  bookings(businessId: number, filter: { from?: string; to?: string; status?: BookingStatus }): Promise<BookingItem[]> {
+  bookings(
+    businessId: number,
+    filter: { from?: string; to?: string; status?: BookingStatus },
+  ): Promise<BookingItem[]> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filter)) {
       if (value) {
         params = params.set(key, value);
       }
     }
-    return firstValueFrom(this.http.get<BookingItem[]>(`/api/businesses/${businessId}/bookings`, { params }));
+    return firstValueFrom(
+      this.http.get<BookingItem[]>(`/api/businesses/${businessId}/bookings`, { params }),
+    );
   }
 
   approve(businessId: number, bookingId: number): Promise<BookingItem> {
     return firstValueFrom(
-      this.http.post<BookingItem>(`/api/businesses/${businessId}/bookings/${bookingId}/approve`, null),
+      this.http.post<BookingItem>(
+        `/api/businesses/${businessId}/bookings/${bookingId}/approve`,
+        null,
+      ),
     );
   }
 
   reject(businessId: number, bookingId: number): Promise<BookingItem> {
     return firstValueFrom(
-      this.http.post<BookingItem>(`/api/businesses/${businessId}/bookings/${bookingId}/reject`, null),
+      this.http.post<BookingItem>(
+        `/api/businesses/${businessId}/bookings/${bookingId}/reject`,
+        null,
+      ),
     );
   }
 
   createManualBooking(businessId: number, input: ManualBookingInput): Promise<BookingItem> {
-    return firstValueFrom(this.http.post<BookingItem>(`/api/businesses/${businessId}/bookings`, input));
+    return firstValueFrom(
+      this.http.post<BookingItem>(`/api/businesses/${businessId}/bookings`, input),
+    );
   }
 
   availability(businessId: number, serviceId: number, date: string): Promise<Slots> {
     const params = new HttpParams().set('serviceId', serviceId).set('date', date);
-    return firstValueFrom(this.http.get<Slots>(`/api/businesses/${businessId}/availability`, { params }));
+    return firstValueFrom(
+      this.http.get<Slots>(`/api/businesses/${businessId}/availability`, { params }),
+    );
   }
 }

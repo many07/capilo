@@ -115,9 +115,7 @@ public class PublicResource {
     }
 
     private static Business findBusiness(String slug) {
-        // A business whose manager has not confirmed the email has no public page (spec 002, RF-03)
         return Business.findBySlug(slug)
-                .filter(business -> !business.pendingVerification)
                 .orElseThrow(() -> ApiExceptions.notFound("No encontramos ese negocio. Revisa el enlace."));
     }
 

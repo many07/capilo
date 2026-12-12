@@ -12,7 +12,11 @@ import { AuthService } from './core/auth.service';
         <a class="brand" routerLink="/">Capilo</a>
         @if (auth.me(); as me) {
           <div class="row">
-            <span class="muted">{{ me.email }}</span>
+            @if (me.role === 'MANAGER') {
+              <a routerLink="/negocios">Mis negocios</a>
+              <a routerLink="/perfil">Mi perfil</a>
+            }
+            <span class="muted">{{ me.username }}</span>
             <button class="secondary" type="button" (click)="logout()">Cerrar sesión</button>
           </div>
         }

@@ -16,7 +16,7 @@ import { ManagedBusiness, ManagerApiService } from './manager-api.service';
       @if (businesses().length > 1) {
         <select aria-label="Cambiar de negocio" [value]="businessId()" (change)="switchTo($any($event.target).value)">
           @for (b of businesses(); track b.id) {
-            <option [value]="b.id">{{ b.name }}</option>
+            <option [value]="b.id" [selected]="b.id === +businessId()">{{ b.name }}</option>
           }
         </select>
       }

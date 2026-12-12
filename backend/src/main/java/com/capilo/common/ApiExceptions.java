@@ -16,10 +16,20 @@ public final class ApiExceptions {
         }
     }
 
-    /** 409: a business rule prevents the operation (slot unavailable, quota full, state). */
+    /**
+     * 409: a business rule prevents the operation (slot unavailable, quota full, state).
+     * {@code field}, when present, names the input already in use (spec 004, research §2).
+     */
     public static class BusinessRule extends RuntimeException {
+        public final String field;
+
         public BusinessRule(String message) {
+            this(message, null);
+        }
+
+        public BusinessRule(String message, String field) {
             super(message);
+            this.field = field;
         }
     }
 
@@ -44,12 +54,23 @@ public final class ApiExceptions {
         }
     }
 
+    /** 429: the person must wait before asking again (a new code every 60 seconds). */
+    public static class TooSoon extends RuntimeException {
+        public TooSoon(String message) {
+            super(message);
+        }
+    }
+
     public static InvalidInput invalid(String field, String message) {
         return new InvalidInput(field, message);
     }
 
     public static BusinessRule rule(String message) {
         return new BusinessRule(message);
+    }
+
+    public static BusinessRule taken(String field, String message) {
+        return new BusinessRule(message, field);
     }
 
     public static NotFound notFound(String message) {

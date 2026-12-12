@@ -1,18 +1,32 @@
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { addDays, timeOf, todayInPlatform } from '../core/dates';
 import { apiMessage } from '../core/error.interceptor';
 import { BookingItem, STATUS_LABELS } from '../core/models';
+import { NewBusinessNoticeService } from '../business/new-business-notice.service';
 import { MessageComponent } from '../shared/message.component';
 import { ManagerApiService } from './manager-api.service';
 
-/** Pending requests (HU8) and the agenda filtered by date-time range (HU1). */
+/**
+ * Pending requests (HU8) and the agenda filtered by date-time range (HU1). Right after a business is
+ * created, also the default schedule notice (spec 005, CA-06).
+ */
 @Component({
   selector: 'app-agenda-page',
-  imports: [DatePipe, FormsModule, MessageComponent],
+  imports: [DatePipe, FormsModule, RouterLink, MessageComponent],
   template: `
+    @if (scheduleNotice()) {
+      <div class="card" role="status">
+        <p style="margin-top: 0">
+          Tu negocio abre todos los días de 9:00 a.m. a 6:00 p.m. Cámbialo en Horarios si no es tu
+          horario real.
+        </p>
+        <a [routerLink]="['/gestion', businessId(), 'horarios']">Ir a Horarios</a>
+      </div>
+    }
     <h2>Solicitudes pendientes</h2>
     <app-message [text]="error()" />
     @for (b of pending(); track b.id) {
@@ -85,6 +99,7 @@ import { ManagerApiService } from './manager-api.service';
 })
 export class AgendaPage {
   private readonly api = inject(ManagerApiService);
+  private readonly notice = inject(NewBusinessNoticeService);
 
   readonly businessId = input.required<string>();
   readonly labels = STATUS_LABELS;
@@ -94,6 +109,8 @@ export class AgendaPage {
   readonly agenda = signal<BookingItem[]>([]);
   readonly error = signal('');
   readonly itemErrors = signal<Record<number, string>>({});
+  /** Shown once, only on the first visit after creating the business (CA-06, CA-08). */
+  readonly scheduleNotice = signal(false);
 
   from = `${todayInPlatform()}T00:00`;
   to = `${addDays(todayInPlatform(), 1)}T00:00`;
@@ -101,6 +118,7 @@ export class AgendaPage {
   constructor() {
     effect(() => {
       this.businessId();
+      this.scheduleNotice.set(this.notice.take(this.bid()));
       this.refresh();
     });
   }

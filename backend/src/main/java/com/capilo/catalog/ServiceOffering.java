@@ -27,8 +27,8 @@ public class ServiceOffering extends PanacheEntityBase {
     @Column(name = "duration_minutes", nullable = false)
     public int durationMinutes;
 
-    /** Zero means free. */
-    @Column(nullable = false, precision = 10, scale = 2)
+    /** Zero means free; null means "Precio a consultar" (spec 003, RF-17). */
+    @Column(precision = 10, scale = 2)
     public BigDecimal price;
 
     @Column(nullable = false)

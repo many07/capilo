@@ -20,14 +20,22 @@ import { ManagerApiService } from './manager-api.service';
         </label>
         <label>
           Duración (minutos)
-          <input type="number" formControlName="durationMinutes" min="1" step="1" inputmode="numeric" />
+          <input
+            type="number"
+            formControlName="durationMinutes"
+            min="1"
+            step="1"
+            inputmode="numeric"
+          />
         </label>
         <label>
-          Precio (RD$)
+          Precio (RD$, opcional)
           <input type="number" formControlName="price" min="0" step="0.01" inputmode="decimal" />
         </label>
         <div class="row">
-          <button type="submit" [disabled]="busy()">{{ editingId() ? 'Guardar cambios' : 'Agregar servicio' }}</button>
+          <button type="submit" [disabled]="busy()">
+            {{ editingId() ? 'Guardar cambios' : 'Agregar servicio' }}
+          </button>
           @if (editingId()) {
             <button type="button" class="secondary" (click)="cancel()">Cancelar</button>
           }
@@ -42,10 +50,20 @@ import { ManagerApiService } from './manager-api.service';
       <div class="card row spread">
         <div>
           <strong>{{ service.name }}</strong>
-          @if (!service.active) { <span class="badge">Desactivado</span> }
+          @if (!service.active) {
+            <span class="badge">Desactivado</span>
+          }
           <div class="muted">
             {{ service.durationMinutes }} min ·
-            {{ service.price === 0 ? 'Gratis' : (service.price | currency: 'DOP' : 'RD$ ' : '1.0-2') }}
+            @if (service.price === null) {
+              Precio a consultar
+            } @else {
+              {{
+                service.price === 0
+                  ? 'Gratis'
+                  : (service.price | currency: 'DOP' : 'RD$ ' : '1.0-2')
+              }}
+            }
           </div>
         </div>
         <div class="row">
@@ -56,7 +74,9 @@ import { ManagerApiService } from './manager-api.service';
         </div>
       </div>
     } @empty {
-      <p class="muted">Todavía no tienes servicios. Agrega el primero para empezar a recibir reservas.</p>
+      <p class="muted">
+        Todavía no tienes servicios. Agrega el primero para empezar a recibir reservas.
+      </p>
     }
   `,
 })
@@ -75,7 +95,7 @@ export class ServicesPage {
   readonly form = inject(FormBuilder).group({
     name: ['', Validators.required],
     durationMinutes: [null as number | null, [Validators.required, Validators.min(1)]],
-    price: [null as number | null, [Validators.required, Validators.min(0)]],
+    price: [null as number | null, Validators.min(0)],
   });
 
   constructor() {
@@ -87,7 +107,11 @@ export class ServicesPage {
 
   edit(service: ServiceItem): void {
     this.editingId.set(service.id);
-    this.form.setValue({ name: service.name, durationMinutes: service.durationMinutes, price: service.price });
+    this.form.setValue({
+      name: service.name,
+      durationMinutes: service.durationMinutes,
+      price: service.price,
+    });
   }
 
   cancel(): void {
@@ -99,7 +123,12 @@ export class ServicesPage {
     this.error.set('');
     this.notice.set('');
     const { name, durationMinutes, price } = this.form.getRawValue();
-    const input = { name: name ?? '', durationMinutes: durationMinutes ?? 0, price: price ?? -1 };
+    // An empty price is sent as null: "Precio a consultar" (spec 003, RF-17)
+    const input = {
+      name: name ?? '',
+      durationMinutes: durationMinutes ?? 0,
+      price: price === null || (price as unknown) === '' ? null : price,
+    };
     this.busy.set(true);
     try {
       const id = this.editingId();

@@ -1,6 +1,7 @@
 package com.capilo;
 
 import com.capilo.auth.AppUser;
+import com.capilo.auth.VerificationCode;
 import com.capilo.booking.Booking;
 import com.capilo.business.Business;
 import com.capilo.business.BusinessAccess;
@@ -9,6 +10,7 @@ import com.capilo.common.PlatformClock;
 import com.capilo.schedule.AvailabilityBlock;
 import com.capilo.schedule.OpeningHours;
 import io.quarkus.elytron.security.common.BcryptUtil;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -16,6 +18,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** Builders for test data. Call inside a transaction. */
 public final class TestData {
@@ -27,11 +30,21 @@ public final class TestData {
 
     public static final String SESSION_COOKIE = "capilo-session";
 
-    /** Logs in through the form endpoint and returns the session cookie value. */
+    /** Logs in with the phone of the active account that has this email; returns the session cookie value. */
     public static String login(String email) {
+        return loginWithPhone(phoneOf(email));
+    }
+
+    /** Logs in through the form endpoint with a phone and returns the session cookie value. */
+    public static String loginWithPhone(String phone) {
+        return loginAs(phone);
+    }
+
+    /** Logs in with a phone or a username (spec 004, RF-06) and returns the session cookie value. */
+    public static String loginAs(String login) {
         return io.restassured.RestAssured.given()
                 .contentType(io.restassured.http.ContentType.URLENC)
-                .formParam("email", email).formParam("password", PASSWORD)
+                .formParam("login", login).formParam("password", PASSWORD)
                 .when().post("/api/auth/login")
                 .then().statusCode(200)
                 .extract().cookie(SESSION_COOKIE);
@@ -46,13 +59,58 @@ public final class TestData {
         return prefix + "-" + UUID.randomUUID().toString().substring(0, 8) + "@test.do";
     }
 
+    /** A random Dominican phone (809 + 7 digits) not used by any account yet. Call inside a transaction. */
+    public static String uniquePhone() {
+        String phone;
+        do {
+            phone = "809" + String.format("%07d", ThreadLocalRandom.current().nextInt(10_000_000));
+        } while (AppUser.count("phone", phone) > 0);
+        return phone;
+    }
+
+    /** A valid username (spec 004, RF-04) not used by any account: starts with a letter, 3 to 30 characters. */
+    public static String uniqueUsername() {
+        return "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    }
+
+    /** A random 11-digit cédula. */
+    public static String randomCedula() {
+        return String.format("%011d", ThreadLocalRandom.current().nextLong(100_000_000_000L));
+    }
+
+    /** An active account (phone confirmed) with a full name, a random phone and a random cédula. */
     public static AppUser user(String email, String role) {
         AppUser user = new AppUser();
+        user.fullName = "Persona de Prueba";
+        user.username = uniqueUsername();
+        user.phone = uniquePhone();
         user.email = AppUser.normalizeEmail(email);
+        user.documentType = AppUser.DocumentType.CEDULA;
+        user.documentNumber = randomCedula();
         user.passwordHash = BcryptUtil.bcryptHash(PASSWORD);
         user.role = role;
+        user.phoneVerified = true;
         user.persist();
         return user;
+    }
+
+    /** Phone of the active account with this email. Runs in its own transaction. */
+    public static String phoneOf(String email) {
+        return QuarkusTransaction.requiringNew().call(() -> AppUser.<AppUser>find(
+                "email = ?1 and phoneVerified = true", AppUser.normalizeEmail(email)).firstResult().phone);
+    }
+
+    /**
+     * Latest non-voided code of that purpose for the account found by phone (or by email when the
+     * value contains "@"), read from the database as RF-18 allows. Runs in its own transaction.
+     */
+    public static VerificationCode code(String phoneOrEmail, VerificationCode.Purpose purpose) {
+        return QuarkusTransaction.requiringNew().call(() -> {
+            AppUser user = phoneOrEmail.contains("@")
+                    ? AppUser.<AppUser>find("email = ?1 order by id desc", AppUser.normalizeEmail(phoneOrEmail)).firstResult()
+                    : AppUser.findByPhone(phoneOrEmail).orElseThrow();
+            return VerificationCode.latestNotVoided(user.id, purpose).orElse(null);
+        });
     }
 
     public static Business business(String name, int hourlyQuota) {
@@ -60,6 +118,7 @@ public final class TestData {
         business.name = name;
         business.slug = "test-" + UUID.randomUUID();
         business.hourlyQuota = hourlyQuota;
+        business.address = "Calle de Prueba 1, Santo Domingo";
         business.persist();
         return business;
     }

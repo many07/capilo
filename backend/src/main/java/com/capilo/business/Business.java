@@ -12,7 +12,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-/** A beauty salon. Created when a manager registers. */
+/** A beauty salon. Created by an active account after registering (spec 003). */
 @Entity
 @Table(name = "business")
 public class Business extends PanacheEntityBase {
@@ -34,9 +34,13 @@ public class Business extends PanacheEntityBase {
     @Column(name = "hourly_quota", nullable = false)
     public int hourlyQuota = DEFAULT_HOURLY_QUOTA;
 
-    /** True while its manager has not confirmed the registration code: no public page (spec 002). */
-    @Column(name = "pending_verification", nullable = false)
-    public boolean pendingVerification = false;
+    /** Required; identifies the premises (spec 003). */
+    @Column(nullable = false, length = 200)
+    public String address;
+
+    /** Optional tax id: 9 or 11 digits, or null. */
+    @Column(length = 11)
+    public String rnc;
 
     @Column(name = "created_at", nullable = false)
     public LocalDateTime createdAt;

@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { Me } from './models';
+import { normalizePhone } from './phone';
 
 /** Session handling: form login, current user and logout (research §2). */
 @Injectable({ providedIn: 'root' })
@@ -12,8 +13,13 @@ export class AuthService {
   /** Current user; null when not logged in, undefined until first checked. */
   readonly me = signal<Me | null | undefined>(undefined);
 
-  async login(email: string, password: string): Promise<Me> {
-    const body = new HttpParams().set('email', email.trim().toLowerCase()).set('password', password);
+  /**
+   * Logs in with the phone or the username (spec 004, RF-06). A phone is sent as 10 digits
+   * whatever the person typed; anything else is sent as written.
+   */
+  async login(login: string, password: string): Promise<Me> {
+    const value = normalizePhone(login) ?? login.trim();
+    const body = new HttpParams().set('login', value).set('password', password);
     await firstValueFrom(
       this.http.post('/api/auth/login', body.toString(), {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

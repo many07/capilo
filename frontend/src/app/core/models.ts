@@ -1,8 +1,9 @@
-// Shapes of the API responses (specs/001-capilo-booking-v0/contracts/rest-api.md)
+// Shapes of the API responses (specs/001-capilo-booking-v0 and specs/003-account-signup-businesses contracts)
 
 export type Role = 'ADMIN' | 'MANAGER';
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED';
 export type BookingOrigin = 'REQUEST' | 'MANUAL';
+export type DocumentType = 'CEDULA' | 'PASSPORT';
 
 export interface BusinessSummary {
   id: number;
@@ -11,7 +12,13 @@ export interface BusinessSummary {
 }
 
 export interface Me {
+  username: string;
+  fullName: string;
+  phone: string;
   email: string;
+  emailVerified: boolean;
+  documentType: DocumentType | null;
+  documentNumber: string | null;
   role: Role;
   businesses: BusinessSummary[];
 }
@@ -25,7 +32,8 @@ export interface ServiceItem {
   id: number;
   name: string;
   durationMinutes: number;
-  price: number;
+  /** Null means "Precio a consultar" (spec 003, RF-17). */
+  price: number | null;
   active?: boolean;
 }
 

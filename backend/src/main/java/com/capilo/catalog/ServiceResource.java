@@ -13,7 +13,7 @@ import jakarta.ws.rs.core.Response;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Services of a business: create, edit, activate/deactivate; never delete (RF-19, RF-20, RF-35). */
+/** Services of a business: create, edit, activate/deactivate; never delete (RF-19, RF-20, RF-35; spec 003 RF-17). */
 @Path("/businesses/{businessId}/services")
 public class ServiceResource {
 
@@ -67,21 +67,36 @@ public class ServiceResource {
         return ServiceView.of(service);
     }
 
-    /** Validation per data-model.md → ServiceOffering. */
+    /** Validation per data-model.md → ServiceOffering; the price is optional (spec 003, RF-17). */
     private static void apply(ServiceOffering service, ServiceRequest request) {
-        String name = request == null || request.name() == null ? "" : request.name().trim();
-        if (name.isEmpty() || name.length() > 120) {
+        if (request == null) {
             throw ApiExceptions.invalid("name", "Ingresa el nombre del servicio (máximo 120 caracteres).");
         }
-        if (request.durationMinutes() == null || request.durationMinutes() <= 0) {
-            throw ApiExceptions.invalid("durationMinutes", "La duración debe ser un número de minutos mayor que cero.");
+        service.name = requireName("name", request.name());
+        service.durationMinutes = requireDuration("durationMinutes", request.durationMinutes());
+        service.price = checkPrice("price", request.price());
+    }
+
+    public static String requireName(String field, String raw) {
+        String name = raw == null ? "" : raw.trim();
+        if (name.isEmpty() || name.length() > 120) {
+            throw ApiExceptions.invalid(field, "Ingresa el nombre del servicio (máximo 120 caracteres).");
         }
-        BigDecimal price = request.price();
-        if (price == null || price.signum() < 0 || price.compareTo(MAX_PRICE) > 0 || price.scale() > 2) {
-            throw ApiExceptions.invalid("price", "El precio debe ser cero o mayor, con máximo dos decimales.");
+        return name;
+    }
+
+    public static int requireDuration(String field, Integer minutes) {
+        if (minutes == null || minutes <= 0) {
+            throw ApiExceptions.invalid(field, "La duración debe ser un número de minutos mayor que cero.");
         }
-        service.name = name;
-        service.durationMinutes = request.durationMinutes();
-        service.price = price;
+        return minutes;
+    }
+
+    /** Null stays null ("Precio a consultar"); otherwise zero or more with at most two decimals. */
+    public static BigDecimal checkPrice(String field, BigDecimal price) {
+        if (price != null && (price.signum() < 0 || price.compareTo(MAX_PRICE) > 0 || price.scale() > 2)) {
+            throw ApiExceptions.invalid(field, "El precio debe ser cero o mayor, con máximo dos decimales.");
+        }
+        return price;
     }
 }

@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { apiMessage } from '../core/error.interceptor';
+import { formatPhone } from '../core/phone';
 import { MessageComponent } from '../shared/message.component';
 import { AdminApiService, AdminBusiness, AdminManager } from './admin-api.service';
 
@@ -26,20 +27,35 @@ import { AdminApiService, AdminBusiness, AdminManager } from './admin-api.servic
           <ul class="list">
             @for (manager of business.managers; track manager.id) {
               <li class="row spread">
-                <span>{{ manager.email }} @if (manager.blocked) { <span class="badge REJECTED">Bloqueado</span> }</span>
-                <button class="danger" type="button" (click)="revoke(business, manager.id)">Quitar acceso</button>
+                <span
+                  >{{ manager.fullName }} · {{ manager.username }} · {{ phone(manager.phone) }} ·
+                  {{ manager.email }}
+                  @if (manager.blocked) {
+                    <span class="badge REJECTED">Bloqueado</span>
+                  }
+                </span>
+                <button class="danger" type="button" (click)="revoke(business, manager.id)">
+                  Quitar acceso
+                </button>
               </li>
             }
           </ul>
         }
         <div class="row" style="margin-top: 8px">
-          <select [(ngModel)]="selected[business.id]" [attr.aria-label]="'Gestor para ' + business.name">
+          <select
+            [(ngModel)]="selected[business.id]"
+            [attr.aria-label]="'Gestor para ' + business.name"
+          >
             <option [ngValue]="undefined">Elige un gestor…</option>
             @for (manager of candidates(business); track manager.id) {
-              <option [ngValue]="manager.id">{{ manager.email }}</option>
+              <option [ngValue]="manager.id">
+                {{ manager.fullName }} ({{ manager.username }})
+              </option>
             }
           </select>
-          <button type="button" [disabled]="!selected[business.id]" (click)="grant(business)">Dar acceso</button>
+          <button type="button" [disabled]="!selected[business.id]" (click)="grant(business)">
+            Dar acceso
+          </button>
         </div>
       </div>
     } @empty {
@@ -50,16 +66,25 @@ import { AdminApiService, AdminBusiness, AdminManager } from './admin-api.servic
     @for (manager of managers(); track manager.id) {
       <div class="card row spread">
         <div>
-          <strong>{{ manager.email }}</strong>
-          @if (manager.blocked) { <span class="badge REJECTED">Bloqueado</span> }
+          <strong>{{ manager.fullName }}</strong>
+          <div class="muted">
+            {{ manager.username }} · {{ phone(manager.phone) }} · {{ manager.email }}
+          </div>
+          @if (manager.blocked) {
+            <span class="badge REJECTED">Bloqueado</span>
+          }
           <div class="muted">
             {{ businessNames(manager) }}
           </div>
         </div>
         @if (manager.blocked) {
-          <button class="secondary" type="button" (click)="setBlocked(manager, false)">Desbloquear</button>
+          <button class="secondary" type="button" (click)="setBlocked(manager, false)">
+            Desbloquear
+          </button>
         } @else {
-          <button class="danger" type="button" (click)="setBlocked(manager, true)">Bloquear cuenta</button>
+          <button class="danger" type="button" (click)="setBlocked(manager, true)">
+            Bloquear cuenta
+          </button>
         }
       </div>
     } @empty {
@@ -69,6 +94,7 @@ import { AdminApiService, AdminBusiness, AdminManager } from './admin-api.servic
 })
 export class AdminPage implements OnInit {
   private readonly api = inject(AdminApiService);
+  protected readonly phone = formatPhone;
 
   readonly businesses = signal<AdminBusiness[]>([]);
   readonly managers = signal<AdminManager[]>([]);
@@ -81,7 +107,9 @@ export class AdminPage implements OnInit {
   }
 
   businessNames(manager: AdminManager): string {
-    return manager.businesses.length ? manager.businesses.map((b) => b.name).join(', ') : 'Sin negocios';
+    return manager.businesses.length
+      ? manager.businesses.map((b) => b.name).join(', ')
+      : 'Sin negocios';
   }
 
   candidates(business: AdminBusiness): AdminManager[] {
@@ -122,7 +150,10 @@ export class AdminPage implements OnInit {
 
   private async load(): Promise<void> {
     try {
-      const [businesses, managers] = await Promise.all([this.api.businesses(), this.api.managers()]);
+      const [businesses, managers] = await Promise.all([
+        this.api.businesses(),
+        this.api.managers(),
+      ]);
       this.businesses.set(businesses);
       this.managers.set(managers);
     } catch (e) {
