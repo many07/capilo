@@ -60,6 +60,15 @@ export const routes: Routes = [
         loadComponent: () => import('./manager/quota.page').then((m) => m.QuotaPage),
       },
       {
+        path: 'facturas',
+        loadComponent: () => import('./billing/invoices.page').then((m) => m.InvoicesPage),
+      },
+      {
+        path: 'facturas/nueva',
+        loadComponent: () => import('./billing/new-invoice.page').then((m) => m.NewInvoicePage),
+      },
+
+      {
         path: 'bloqueos',
         loadComponent: () => import('./manager/blocks.page').then((m) => m.BlocksPage),
       },

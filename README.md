@@ -11,6 +11,10 @@ Página web para agendar citas en salones de belleza.
 - Ya con la cuenta activa, agregan uno o varios **negocios** (nombre, dirección y RNC opcional), que
   se crean con 11 servicios por defecto y abiertos todos los días de 9:00 a.m. a 6:00 p.m., y
   administran servicios, horarios, bloqueos, cupo por hora, solicitudes y reservas manuales. Desde "Mi perfil" pueden validar su correo (opcional).
+- La gestión de cada negocio se navega con un menú lateral a la izquierda (grupos Gestión y Facturación).
+  En **Facturación** cada negocio arma facturas simples con sus servicios (el precio se puede escribir o
+  cambiar solo para esa factura), numeradas 1, 2, 3… Los precios incluyen el ITBIS de 18 %, que la
+  factura separa del subtotal. Se descargan en PDF y dicen "Documento sin valor fiscal" (no llevan NCF).
 - El **administrador** de la plataforma da o quita acceso a negocios y bloquea cuentas.
 
 Toda la interfaz está en español y funciona en celular y en escritorio. Las horas usan la zona
@@ -26,6 +30,7 @@ Toda la interfaz está en español y funciona en celular y en escritorio. Las ho
 | `specs/003-account-signup-businesses/` | Cuenta con teléfono confirmado y negocios agregados después del registro |
 | `specs/004-friendly-signup-username/` | Registro en tres pasos, nombre de usuario y negocio sin lista de servicios |
 | `specs/005-default-opening-hours/` | Horario por defecto al agregar un negocio |
+| `specs/006-simple-invoicing/` | Facturación simple con ITBIS incluido y descarga en PDF |
 
 ## Requisitos
 
@@ -76,6 +81,9 @@ En Windows usa `mvnw.cmd` en lugar de `./mvnw`.
 >
 > **Spec 004:** la migración `V4__username.sql` **vuelve a vaciar la base de desarrollo** y agrega el
 > nombre de usuario a las cuentas. El administrador se recrea al arrancar con el usuario `admin`.
+>
+> **Spec 006:** la migración `V5__invoices.sql` solo agrega las tablas de facturas; los datos existentes
+> se conservan.
 
 Para ver los datos con DBeaver, pgAdmin o `psql`: servidor `localhost`, puerto `5434`, base `capilo`,
 usuario `capilo` y la clave de `backend/.env`. Para borrar todos los datos y empezar de cero:

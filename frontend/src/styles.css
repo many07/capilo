@@ -262,27 +262,6 @@ button:disabled {
   text-decoration: none;
 }
 
-.tabs {
-  display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  margin-bottom: var(--space);
-}
-
-.tabs a {
-  white-space: nowrap;
-  padding: 8px 12px;
-  border-radius: 8px;
-  text-decoration: none;
-  color: var(--color-text);
-}
-
-.tabs a.active {
-  background: var(--color-primary);
-  color: #fff;
-}
-
 /* Tables become cards on mobile */
 table {
   width: 100%;
@@ -460,3 +439,122 @@ table {
   display: none;
 }
 
+
+/* Invoices (spec 006): lines stack on mobile, price and "Quitar" side by side */
+.invoice-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin-top: var(--space);
+}
+
+.invoice-add label {
+  flex: 1 1 200px;
+}
+
+.invoice-line .row {
+  align-items: end;
+  margin-top: 8px;
+}
+
+.invoice-line label {
+  flex: 1 1 140px;
+}
+
+.invoice-totals .row {
+  padding: 4px 0;
+}
+
+/* Business navigation sidebar (spec 006): on the left; over the page on mobile */
+.drawer-layout {
+  display: block;
+}
+
+.drawer {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--color-surface, #fff);
+  border-right: 1px solid var(--color-border);
+  padding: var(--space);
+}
+
+.drawer.open {
+  display: flex;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(280px, 85vw);
+  z-index: 20;
+  overflow-y: auto;
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 19;
+}
+
+.drawer-title {
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin: 0 0 8px;
+}
+
+.drawer label {
+  margin-bottom: 8px;
+}
+
+.drawer a {
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--color-text);
+}
+
+.drawer a.active {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.drawer-group {
+  margin: var(--space) 0 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.drawer-toggle {
+  margin-bottom: var(--space);
+}
+
+@media (min-width: 768px) {
+  .drawer-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: calc(var(--space) * 1.5);
+    align-items: start;
+  }
+
+  .drawer,
+  .drawer.open {
+    display: flex;
+    position: sticky;
+    top: var(--space);
+    width: auto;
+    box-shadow: none;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+  }
+
+  .drawer-toggle,
+  .drawer-backdrop {
+    display: none;
+  }
+}
