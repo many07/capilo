@@ -572,3 +572,8 @@ table {
     display: none;
   }
 }
+
+/* Spec 007: client history summary line. */
+.history-summary {
+  margin: 0.75rem 0;
+}

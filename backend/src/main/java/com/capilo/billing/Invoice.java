@@ -41,6 +41,10 @@ public class Invoice extends PanacheEntityBase {
     @Column(name = "client_name", length = 120)
     public String clientName;
 
+    /** Optional, normalized with PhoneNumbers (spec 007): finds the client's history. */
+    @Column(name = "client_phone", length = 16)
+    public String clientPhone;
+
     @Column(name = "business_name", nullable = false, length = 120)
     public String businessName;
 

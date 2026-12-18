@@ -5,6 +5,7 @@ import com.capilo.business.BusinessAccessGuard;
 import com.capilo.catalog.ServiceOffering;
 import com.capilo.catalog.ServiceResource;
 import com.capilo.common.ApiExceptions;
+import com.capilo.common.PhoneNumbers;
 import com.capilo.common.PlatformClock;
 import com.capilo.schedule.AvailabilityService;
 import jakarta.inject.Inject;
@@ -34,7 +35,7 @@ public class InvoiceResource {
     public record LineRequest(Long serviceId, BigDecimal price) {
     }
 
-    public record InvoiceRequest(String clientName, List<LineRequest> lines) {
+    public record InvoiceRequest(String clientName, String clientPhone, List<LineRequest> lines) {
     }
 
     public record InvoiceSummary(Long id, int number, LocalDateTime issuedAt, String clientName, BigDecimal total) {
@@ -43,7 +44,7 @@ public class InvoiceResource {
         }
     }
 
-    public record InvoiceCreated(Long id, int number, LocalDateTime issuedAt, String clientName,
+    public record InvoiceCreated(Long id, int number, LocalDateTime issuedAt, String clientName, String clientPhone,
                                  BigDecimal subtotal, BigDecimal itbis, BigDecimal total) {
     }
 
@@ -82,6 +83,7 @@ public class InvoiceResource {
             ServiceResource.checkPrice(field, line.price());
         }
         String clientName = clientName(request.clientName());
+        String clientPhone = clientPhone(request.clientPhone());
 
         // Holding the business lock makes the numbering consecutive under concurrency (research §2).
         Business business = availability.lockBusiness(businessId);
@@ -89,6 +91,7 @@ public class InvoiceResource {
         Invoice invoice = new Invoice();
         invoice.businessId = businessId;
         invoice.clientName = clientName;
+        invoice.clientPhone = clientPhone;
         invoice.businessName = business.name;
         invoice.businessAddress = business.address;
         invoice.businessRnc = business.rnc;
@@ -118,7 +121,7 @@ public class InvoiceResource {
         invoice.lines.forEach(line -> line.persist());
 
         InvoiceCreated body = new InvoiceCreated(invoice.id, invoice.number, invoice.issuedAt, invoice.clientName,
-                invoice.subtotal, invoice.itbis, invoice.total);
+                invoice.clientPhone, invoice.subtotal, invoice.itbis, invoice.total);
         return Response.created(URI.create("/api/businesses/" + businessId + "/invoices/" + invoice.id))
                 .entity(body).build();
     }
@@ -141,6 +144,18 @@ public class InvoiceResource {
     /** Prices include ITBIS: the subtotal is total ÷ 1.18, HALF_UP to 2 decimals (research §3). */
     static BigDecimal subtotalOf(BigDecimal total) {
         return total.divide(ITBIS_DIVISOR, 2, RoundingMode.HALF_UP);
+    }
+
+    /** Optional (spec 007): blank → null; otherwise the booking phone rule, without separators. */
+    private static String clientPhone(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String phone = PhoneNumbers.normalize(raw);
+        if (phone == null) {
+            throw ApiExceptions.invalid("clientPhone", "Ingresa un número de teléfono válido (de 7 a 15 dígitos).");
+        }
+        return phone;
     }
 
     private static String clientName(String raw) {

@@ -15,6 +15,8 @@ Página web para agendar citas en salones de belleza.
   En **Facturación** cada negocio arma facturas simples con sus servicios (el precio se puede escribir o
   cambiar solo para esa factura), numeradas 1, 2, 3… Los precios incluyen el ITBIS de 18 %, que la
   factura separa del subtotal. Se descargan en PDF y dicen "Documento sin valor fiscal" (no llevan NCF).
+  La factura puede llevar el teléfono del cliente (opcional). En **Historial de clientes** se buscan,
+  por teléfono, por nombre o por ambos, todos los servicios facturados a un cliente, con su total.
 - El **administrador** de la plataforma da o quita acceso a negocios y bloquea cuentas.
 
 Toda la interfaz está en español y funciona en celular y en escritorio. Las horas usan la zona
@@ -31,6 +33,7 @@ Toda la interfaz está en español y funciona en celular y en escritorio. Las ho
 | `specs/004-friendly-signup-username/` | Registro en tres pasos, nombre de usuario y negocio sin lista de servicios |
 | `specs/005-default-opening-hours/` | Horario por defecto al agregar un negocio |
 | `specs/006-simple-invoicing/` | Facturación simple con ITBIS incluido y descarga en PDF |
+| `specs/007-client-service-history/` | Teléfono del cliente en la factura e historial de servicios por cliente |
 
 ## Requisitos
 
@@ -84,6 +87,9 @@ En Windows usa `mvnw.cmd` en lugar de `./mvnw`.
 >
 > **Spec 006:** la migración `V5__invoices.sql` solo agrega las tablas de facturas; los datos existentes
 > se conservan.
+>
+> **Spec 007:** la migración `V6__invoice_client_phone.sql` solo agrega a las facturas la columna
+> opcional del teléfono del cliente; las facturas existentes quedan sin teléfono.
 
 Para ver los datos con DBeaver, pgAdmin o `psql`: servidor `localhost`, puerto `5434`, base `capilo`,
 usuario `capilo` y la clave de `backend/.env`. Para borrar todos los datos y empezar de cero:

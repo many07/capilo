@@ -205,7 +205,8 @@ comprobar que el archivo es igual al original.
 **Para qué sirve cada dato** (Principio V):
 
 - **Nombre del cliente** (opcional): identificar en la factura y en la lista a quién se le
-  facturó. No se pide el teléfono ni otro dato del cliente.
+  facturó. No se pide el teléfono ni otro dato del cliente. (Cambia en la
+  [spec 007](../007-client-service-history/spec.md): se agrega el teléfono del cliente, opcional.)
 
 **Factura**
 

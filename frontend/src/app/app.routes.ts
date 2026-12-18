@@ -67,6 +67,10 @@ export const routes: Routes = [
         path: 'facturas/nueva',
         loadComponent: () => import('./billing/new-invoice.page').then((m) => m.NewInvoicePage),
       },
+      {
+        path: 'historial',
+        loadComponent: () => import('./billing/client-history.page').then((m) => m.ClientHistoryPage),
+      },
 
       {
         path: 'bloqueos',

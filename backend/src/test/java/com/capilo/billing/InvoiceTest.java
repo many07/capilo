@@ -330,4 +330,47 @@ class InvoiceTest {
             given().cookie(TestData.SESSION_COOKIE, session).get(file).then().statusCode(403);
         }
     }
+
+    // ---------- Spec 007, US1: client phone on the invoice ----------
+
+    private static Map<String, Object> withPhone(Map<String, Object> body, String phone) {
+        body.put("clientPhone", phone);
+        return body;
+    }
+
+    @Test
+    void thePhoneIsSavedWithoutSeparatorsAndIsNotPrinted_007_CA02_RF03() throws Exception {
+        Salon salon = newSalon("Salón Teléfono");
+        long id = ((Number) post(salon, withPhone(invoice("María Pérez", List.of(line(salon.corte(), 500))), "809-555-1234"))
+                .then().statusCode(201).body("clientPhone", equalTo("8095551234"))
+                .extract().path("id")).longValue();
+        assertEquals("8095551234", QuarkusTransaction.requiringNew().call(() -> Invoice.<Invoice>findById(id).clientPhone));
+        String text = pdfText(salon, id);
+        assertFalse(text.contains("8095551234"));
+        assertFalse(text.contains("809-555-1234"));
+    }
+
+    @Test
+    void anInvalidPhoneSavesNothingAndUsesNoNumber_007_CA03() {
+        Salon salon = newSalon("Salón Teléfono Malo");
+        for (String bad : List.of("abc123", "12", "1234567890123456")) {
+            post(salon, withPhone(invoice(null, List.of(line(salon.corte(), 500))), bad))
+                    .then().statusCode(400).body("field", equalTo("clientPhone"))
+                    .body("message", equalTo("Ingresa un número de teléfono válido (de 7 a 15 dígitos)."));
+        }
+        assertEquals(0, invoiceCount(salon.businessId()));
+        post(salon, withPhone(invoice(null, List.of(line(salon.corte(), 500))), "+18095551234"))
+                .then().statusCode(201).body("number", equalTo(1)).body("clientPhone", equalTo("+18095551234"));
+    }
+
+    @Test
+    void aBlankPhoneIsSavedAsNoPhone_007_CA04() {
+        Salon salon = newSalon("Salón Sin Teléfono");
+        post(salon, invoice(null, List.of(line(salon.corte(), 500))))
+                .then().statusCode(201).body("clientPhone", nullValue());
+        for (String blank : List.of("", "   ")) {
+            post(salon, withPhone(invoice(null, List.of(line(salon.corte(), 500))), blank))
+                    .then().statusCode(201).body("clientPhone", nullValue());
+        }
+    }
 }

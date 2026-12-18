@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { apiField, apiMessage } from '../core/error.interceptor';
 import { ServiceItem } from '../core/models';
 import { MessageComponent } from '../shared/message.component';
-import { InvoiceApiService, itbisBreakdown } from './invoice-api.service';
+import { InvoiceApiService, PHONE_ERROR, isValidPhone, itbisBreakdown } from './invoice-api.service';
 import { ManagerApiService } from '../manager/manager-api.service';
 
 /** One line being built; the price is kept as typed so the person sees what to fix (CA-07). */
@@ -54,6 +54,14 @@ function parsePrice(raw: string): number | string {
         </label>
         @if (clientError()) {
           <span class="field-error">{{ clientError() }}</span>
+        }
+        <label>
+          Teléfono del cliente (opcional)
+          <input type="tel" [value]="clientPhone()" (input)="clientPhone.set($any($event.target).value)"
+                 placeholder="809-555-1234" />
+        </label>
+        @if (phoneError()) {
+          <span class="field-error">{{ phoneError() }}</span>
         }
 
         <div class="invoice-add">
@@ -123,6 +131,8 @@ export class NewInvoicePage {
   readonly services = signal<ServiceItem[]>([]);
   readonly loaded = signal(false);
   readonly clientName = signal('');
+  readonly clientPhone = signal('');
+  readonly phoneError = signal('');
   readonly lines = signal<DraftLine[]>([]);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -181,11 +191,18 @@ export class NewInvoicePage {
     }
     this.error.set('');
     this.clientError.set('');
+    this.phoneError.set('');
+    const phone = this.clientPhone().trim();
+    if (phone && !isValidPhone(phone)) {
+      this.phoneError.set(PHONE_ERROR);
+      return;
+    }
     this.busy.set(true);
     const businessId = Number(this.businessId());
     try {
       const created = await this.api.create(businessId, {
         clientName: this.clientName().trim() || null,
+        clientPhone: phone || null,
         lines: this.lines().map((l, i) => ({ serviceId: l.serviceId, price: (this.prices()[i] as number) / 100 })),
       });
       const notice = `Factura N.º ${created.number} generada.`;
@@ -200,6 +217,8 @@ export class NewInvoicePage {
       const match = field ? /^lines\[(\d+)\]\.price$/.exec(field) : null;
       if (match) {
         this.serverLineErrors.set({ [Number(match[1])]: apiMessage(e) });
+      } else if (field === 'clientPhone') {
+        this.phoneError.set(apiMessage(e));
       } else if (field === 'clientName') {
         this.clientError.set(apiMessage(e));
       } else {

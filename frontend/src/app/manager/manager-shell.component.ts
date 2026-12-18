@@ -88,6 +88,7 @@ export class ManagerShellComponent {
       links: [
         { path: 'facturas', label: 'Facturas' },
         { path: 'facturas/nueva', label: 'Nueva factura' },
+        { path: 'historial', label: 'Historial de clientes' },
       ],
     },
   ];
