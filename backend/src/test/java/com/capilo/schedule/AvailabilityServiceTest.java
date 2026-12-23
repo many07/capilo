@@ -101,4 +101,29 @@ class AvailabilityServiceTest {
                 availability.checkSlot(business, cut, LocalDate.now().minusDays(2).atTime(10, 0)));
         assertTrue(availability.availableStarts(business, cut, LocalDate.now().minusDays(2)).isEmpty());
     }
+
+    /** Spec 008, CA-04 and RF-03: without a service a booking takes 60 minutes. */
+    @Test
+    @TestTransaction
+    void noServiceUsesSixtyMinutes() {
+        Business business = TestData.business("Salón sin servicio", 5);
+        TestData.openingHours(business, DayOfWeek.MONDAY, "09:00", "18:00");
+        LocalDate monday = TestData.futureMonday();
+        TestData.block(business, monday.atTime(13, 0), monday.atTime(14, 0));
+
+        List<LocalTime> expected = new java.util.ArrayList<>();
+        for (LocalTime t = LocalTime.of(9, 0); !t.isAfter(LocalTime.of(12, 0)); t = t.plusMinutes(15)) {
+            expected.add(t);
+        }
+        for (LocalTime t = LocalTime.of(14, 0); !t.isAfter(LocalTime.of(17, 0)); t = t.plusMinutes(15)) {
+            expected.add(t);
+        }
+        assertEquals(expected, availability.availableStarts(business, null, monday));
+
+        assertEquals(Optional.empty(), availability.checkSlot(business, null, monday.atTime(17, 0)));
+        assertEquals(Optional.of(AvailabilityService.OUTSIDE_HOURS),
+                availability.checkSlot(business, null, monday.atTime(17, 15)));
+        assertEquals(Optional.of(AvailabilityService.BLOCKED),
+                availability.checkSlot(business, null, monday.atTime(12, 15)));
+    }
 }

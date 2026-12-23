@@ -29,7 +29,7 @@ import { ManagerApiService } from './manager-api.service';
         <label>
           Servicio
           <select name="serviceId" [(ngModel)]="serviceId" (ngModelChange)="loadSlots()">
-            <option [ngValue]="null">Elige un servicio…</option>
+            <option [ngValue]="null">Sin servicio (1 hora)</option>
             @for (s of activeServices(); track s.id) {
               <option [ngValue]="s.id">{{ s.name }} ({{ s.durationMinutes }} min)</option>
             }
@@ -46,7 +46,7 @@ import { ManagerApiService } from './manager-api.service';
             <input type="time" name="time" [(ngModel)]="time" step="900" />
           </label>
         </div>
-        @if (serviceId) {
+        @if (date) {
           <div>
             <span class="muted">Horarios disponibles:</span>
             <div class="slots" style="margin-top: 6px">
@@ -91,11 +91,12 @@ export class ManualBookingPage {
         .services(Number(this.businessId()))
         .then((s) => this.services.set(s))
         .catch((e) => this.error.set(apiMessage(e)));
+      this.loadSlots(); // with or without a service (spec 008, RF-10)
     });
   }
 
   async loadSlots(): Promise<void> {
-    if (!this.serviceId || !this.date) {
+    if (!this.date) {
       this.slots.set([]);
       return;
     }
@@ -110,9 +111,6 @@ export class ManualBookingPage {
     this.error.set('');
     this.field.set(undefined);
     this.notice.set('');
-    if (!this.serviceId) {
-      return this.fail('serviceId', 'Selecciona un servicio del negocio que estás gestionando.');
-    }
     if (!this.date || !this.time) {
       return this.fail('startsAt', 'Elige la fecha y hora de inicio.');
     }

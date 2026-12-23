@@ -35,7 +35,7 @@ import { ManagerApiService } from './manager-api.service';
           <strong>{{ b.clientName }}</strong>
           <a [href]="'tel:' + b.clientPhone">{{ b.clientPhone }}</a>
         </div>
-        <div>{{ b.serviceName }}</div>
+        <div>{{ b.serviceName ?? 'Sin servicio indicado' }}</div>
         <div class="muted">{{ b.startsAt | date: 'EEE d MMM y' }} · {{ timeOf(b.startsAt) }} – {{ timeOf(b.endsAt) }}</div>
         <app-message [text]="itemErrors()[b.id]" />
         <div class="row" style="margin-top: 8px">
@@ -74,7 +74,7 @@ import { ManagerApiService } from './manager-api.service';
             <tr>
               <td>{{ b.clientName }}</td>
               <td><a [href]="'tel:' + b.clientPhone">{{ b.clientPhone }}</a></td>
-              <td>{{ b.serviceName }}</td>
+              <td>{{ b.serviceName ?? 'Sin servicio indicado' }}</td>
               <td>{{ b.startsAt | date: 'EEE d MMM, HH:mm' }}</td>
               <td>{{ b.endsAt | date: 'EEE d MMM, HH:mm' }}</td>
               <td><span class="badge" [class]="b.status">{{ labels[b.status] }}</span></td>
@@ -89,7 +89,7 @@ import { ManagerApiService } from './manager-api.service';
               <strong>{{ b.clientName }}</strong>
               <span class="badge" [class]="b.status">{{ labels[b.status] }}</span>
             </div>
-            <div><a [href]="'tel:' + b.clientPhone">{{ b.clientPhone }}</a> · {{ b.serviceName }}</div>
+            <div><a [href]="'tel:' + b.clientPhone">{{ b.clientPhone }}</a> · {{ b.serviceName ?? 'Sin servicio indicado' }}</div>
             <div class="muted">{{ b.startsAt | date: 'EEE d MMM' }} · {{ timeOf(b.startsAt) }} – {{ timeOf(b.endsAt) }}</div>
           </div>
         }

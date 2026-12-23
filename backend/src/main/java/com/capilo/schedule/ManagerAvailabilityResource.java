@@ -25,8 +25,9 @@ public class ManagerAvailabilityResource {
     public SlotsView get(@PathParam("businessId") Long businessId, @QueryParam("serviceId") Long serviceId,
                          @QueryParam("date") LocalDate date) {
         Business business = guard.requireAccess(businessId);
+        // No serviceId: a booking without a service, 60 minutes (spec 008, RF-10)
         ServiceOffering service = serviceId == null ? null : ServiceOffering.findById(serviceId);
-        if (service == null || !service.businessId.equals(businessId) || !service.active) {
+        if (serviceId != null && (service == null || !service.businessId.equals(businessId) || !service.active)) {
             throw ApiExceptions.invalid("serviceId", "Selecciona un servicio del negocio que estás gestionando.");
         }
         if (date == null) {

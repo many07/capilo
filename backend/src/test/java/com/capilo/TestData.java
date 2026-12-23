@@ -8,6 +8,7 @@ import com.capilo.business.BusinessAccess;
 import com.capilo.catalog.ServiceOffering;
 import com.capilo.common.PlatformClock;
 import com.capilo.schedule.AvailabilityBlock;
+import com.capilo.schedule.AvailabilityService;
 import com.capilo.schedule.OpeningHours;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -165,7 +166,7 @@ public final class TestData {
         booking.clientName = "Cliente Prueba";
         booking.clientPhone = "8095551234";
         booking.startsAt = start;
-        booking.endsAt = start.plusMinutes(service.durationMinutes);
+        booking.endsAt = start.plusMinutes(AvailabilityService.durationMinutes(service)); // service may be null
         booking.status = status;
         booking.origin = origin;
         if (origin == Booking.Origin.REQUEST) {

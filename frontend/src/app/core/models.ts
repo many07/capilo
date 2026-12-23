@@ -46,7 +46,8 @@ export interface BookingItem {
   id: number;
   clientName: string;
   clientPhone: string;
-  serviceName: string;
+  /** Null when the booking has no service (spec 008). */
+  serviceName: string | null;
   startsAt: string;
   endsAt: string;
   status: BookingStatus;

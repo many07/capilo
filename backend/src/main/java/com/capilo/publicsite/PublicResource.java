@@ -77,13 +77,11 @@ public class PublicResource {
     @Transactional
     public Response request(@PathParam("slug") String slug, RequestInput input) {
         Business business = findBusiness(slug);
-        if (input == null || input.serviceId() == null) {
-            throw ApiExceptions.invalid("serviceId", "Elige un servicio.");
-        }
-        ServiceOffering service = activeService(business, input.serviceId());
-        if (input.startsAt() == null) {
+        if (input == null || input.startsAt() == null) {
             throw ApiExceptions.invalid("startsAt", "Elige un horario.");
         }
+        // The service is optional (spec 008); without one the booking takes 60 minutes
+        ServiceOffering service = activeService(business, input.serviceId());
         ClientData client = ClientData.validate(input.clientName(), input.clientPhone());
         if (availability.checkSlot(business, service, input.startsAt()).isPresent()) {
             throw ApiExceptions.rule(SLOT_TAKEN);
@@ -95,7 +93,7 @@ public class PublicResource {
         booking.clientName = client.name();
         booking.clientPhone = client.phone();
         booking.startsAt = input.startsAt();
-        booking.endsAt = input.startsAt().plusMinutes(service.durationMinutes);
+        booking.endsAt = input.startsAt().plusMinutes(AvailabilityService.durationMinutes(service));
         booking.status = Booking.Status.PENDING;
         booking.origin = Booking.Origin.REQUEST;
         booking.statusToken = newToken();
@@ -111,7 +109,8 @@ public class PublicResource {
             throw ApiExceptions.notFound("No encontramos esa solicitud. Revisa el enlace.");
         }
         Business business = Business.findById(booking.businessId);
-        return new RequestStatus(business.name, booking.service.name, booking.startsAt, booking.endsAt, booking.status);
+        String serviceName = booking.service == null ? null : booking.service.name;
+        return new RequestStatus(business.name, serviceName, booking.startsAt, booking.endsAt, booking.status);
     }
 
     private static Business findBusiness(String slug) {
@@ -119,8 +118,12 @@ public class PublicResource {
                 .orElseThrow(() -> ApiExceptions.notFound("No encontramos ese negocio. Revisa el enlace."));
     }
 
+    /** The chosen service, or null when the client chose none (spec 008); an invalid one is rejected. */
     private static ServiceOffering activeService(Business business, Long serviceId) {
-        ServiceOffering service = serviceId == null ? null : ServiceOffering.findById(serviceId);
+        if (serviceId == null) {
+            return null;
+        }
+        ServiceOffering service = ServiceOffering.findById(serviceId);
         if (service == null || !service.businessId.equals(business.id) || !service.active) {
             throw ApiExceptions.invalid("serviceId", "Elige un servicio de este negocio.");
         }

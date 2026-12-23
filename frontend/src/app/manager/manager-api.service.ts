@@ -40,7 +40,8 @@ export interface BlockInput {
 }
 
 export interface ManualBookingInput {
-  serviceId: number;
+  /** Optional (spec 008): null means no service, 60 minutes. */
+  serviceId: number | null;
   startsAt: string;
   clientName: string;
   clientPhone: string;
@@ -167,8 +168,12 @@ export class ManagerApiService {
     );
   }
 
-  availability(businessId: number, serviceId: number, date: string): Promise<Slots> {
-    const params = new HttpParams().set('serviceId', serviceId).set('date', date);
+  /** Without a service, the slots for a 60-minute booking (spec 008). */
+  availability(businessId: number, serviceId: number | null, date: string): Promise<Slots> {
+    let params = new HttpParams().set('date', date);
+    if (serviceId !== null) {
+      params = params.set('serviceId', serviceId);
+    }
     return firstValueFrom(
       this.http.get<Slots>(`/api/businesses/${businessId}/availability`, { params }),
     );

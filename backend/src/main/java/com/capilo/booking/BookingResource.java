@@ -21,7 +21,8 @@ public class BookingResource {
                               LocalDateTime startsAt, LocalDateTime endsAt, Booking.Status status,
                               Booking.Origin origin) {
         static BookingView of(Booking b) {
-            return new BookingView(b.id, b.clientName, b.clientPhone, b.service.name, b.startsAt, b.endsAt,
+            return new BookingView(b.id, b.clientName, b.clientPhone, b.service == null ? null : b.service.name,
+                    b.startsAt, b.endsAt,
                     b.status, b.origin);
         }
     }
@@ -39,7 +40,7 @@ public class BookingResource {
                                   @QueryParam("from") LocalDateTime from,
                                   @QueryParam("to") LocalDateTime to) {
         guard.requireAccess(businessId);
-        StringBuilder query = new StringBuilder("select b from Booking b join fetch b.service where b.businessId = ?1");
+        StringBuilder query = new StringBuilder("select b from Booking b left join fetch b.service where b.businessId = ?1");
         List<Object> params = new ArrayList<>(List.of(businessId));
         if (status != null) {
             params.add(status);
@@ -66,7 +67,7 @@ public class BookingResource {
     public Response createManual(@PathParam("businessId") Long businessId, ManualBookingRequest request) {
         guard.requireAccess(businessId);
         if (request == null) {
-            throw ApiExceptions.invalid("serviceId", "Selecciona un servicio del negocio que estás gestionando.");
+            throw ApiExceptions.invalid("startsAt", "Elige la fecha y hora de inicio.");
         }
         ClientData client = ClientData.validate(request.clientName(), request.clientPhone());
         Booking booking = bookings.createManual(businessId, request.serviceId(), request.startsAt(), client);

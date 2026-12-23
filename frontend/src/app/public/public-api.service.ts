@@ -10,7 +10,8 @@ export interface PublicBusiness {
 }
 
 export interface RequestInput {
-  serviceId: number;
+  /** Optional (spec 008): null means no service, 60 minutes. */
+  serviceId: number | null;
   startsAt: string;
   clientName: string;
   clientPhone: string;
@@ -18,7 +19,8 @@ export interface RequestInput {
 
 export interface RequestStatus {
   businessName: string;
-  serviceName: string;
+  /** Null when the request has no service (spec 008). */
+  serviceName: string | null;
   startsAt: string;
   endsAt: string;
   status: BookingStatus;
@@ -33,8 +35,12 @@ export class PublicApiService {
     return firstValueFrom(this.http.get<PublicBusiness>(`/api/public/businesses/${slug}`));
   }
 
-  availability(slug: string, serviceId: number, date: string): Promise<Slots> {
-    const params = new HttpParams().set('serviceId', serviceId).set('date', date);
+  /** Without a service, the slots for a 60-minute booking (spec 008). */
+  availability(slug: string, serviceId: number | null, date: string): Promise<Slots> {
+    let params = new HttpParams().set('date', date);
+    if (serviceId !== null) {
+      params = params.set('serviceId', serviceId);
+    }
     return firstValueFrom(this.http.get<Slots>(`/api/public/businesses/${slug}/availability`, { params }));
   }
 

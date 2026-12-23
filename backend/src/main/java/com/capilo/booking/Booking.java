@@ -33,9 +33,9 @@ public class Booking extends PanacheEntityBase {
     @Column(name = "business_id", nullable = false)
     public Long businessId;
 
-    /** Must belong to the same business. */
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "service_id", nullable = false)
+    /** Optional (spec 008): null means "Sin servicio indicado". When present, of the same business. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "service_id")
     public ServiceOffering service;
 
     @Column(name = "client_name", nullable = false, length = 120)
@@ -49,7 +49,7 @@ public class Booking extends PanacheEntityBase {
     @Column(name = "starts_at", nullable = false)
     public LocalDateTime startsAt;
 
-    /** startsAt + service duration at creation time; never recalculated. */
+    /** startsAt + service duration (60 min without a service) at creation time; never recalculated. */
     @Column(name = "ends_at", nullable = false)
     public LocalDateTime endsAt;
 

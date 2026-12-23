@@ -9,7 +9,10 @@ import { ServiceItem } from '../core/models';
 import { MessageComponent } from '../shared/message.component';
 import { PublicApiService, PublicBusiness } from './public-api.service';
 
-/** Public booking page of a business: service → date and time → name and phone → done. */
+/**
+ * Public booking page of a business: optional service → date and time → name and phone → done.
+ * Without a service the booking takes 1 hour (spec 008).
+ */
 @Component({
   selector: 'app-business-page',
   imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, MessageComponent],
@@ -27,7 +30,8 @@ import { PublicApiService, PublicBusiness } from './public-api.service';
             text="Recibimos tu solicitud. Está a la espera de aprobación del negocio."
           />
           <p>
-            <strong>{{ service()?.name }}</strong> · {{ date() | date: 'EEEE d MMMM y' }} ·
+            <strong>{{ service()?.name ?? 'Sin servicio indicado' }}</strong> ·
+            {{ date() | date: 'EEEE d MMMM y' }} ·
             {{ slot() }}
           </p>
           <p>Guarda este enlace para consultar si tu cita fue confirmada:</p>
@@ -42,7 +46,8 @@ import { PublicApiService, PublicBusiness } from './public-api.service';
           </div>
         </div>
       } @else {
-        <h2>1. Elige un servicio</h2>
+        <h2>1. Elige un servicio (opcional)</h2>
+        <p class="muted">Si no eliges uno, reservamos 1 hora.</p>
         @for (s of b.services; track s.id) {
           <button
             type="button"
@@ -65,36 +70,37 @@ import { PublicApiService, PublicBusiness } from './public-api.service';
         } @empty {
           <p class="muted">Este negocio todavía no tiene servicios disponibles.</p>
         }
-
         @if (service()) {
-          <h2>2. Elige fecha y hora</h2>
-          <label>
-            Fecha
-            <input
-              type="date"
-              [min]="today"
-              [value]="date()"
-              (change)="chooseDate($any($event.target).value)"
-            />
-          </label>
-          @if (loadingSlots()) {
-            <p class="muted">Buscando horarios…</p>
-          } @else {
-            <div class="slots" style="margin-top: 12px">
-              @for (time of slots(); track time) {
-                <button
-                  type="button"
-                  [class.secondary]="slot() !== time"
-                  [class.selected]="slot() === time"
-                  (click)="slot.set(time)"
-                >
-                  {{ time }}
-                </button>
-              } @empty {
-                <p class="muted">No hay horarios disponibles ese día. Prueba con otra fecha.</p>
-              }
-            </div>
-          }
+          <button type="button" class="secondary" (click)="clearService()">Quitar servicio</button>
+        }
+
+        <h2>2. Elige fecha y hora</h2>
+        <label>
+          Fecha
+          <input
+            type="date"
+            [min]="today"
+            [value]="date()"
+            (change)="chooseDate($any($event.target).value)"
+          />
+        </label>
+        @if (loadingSlots()) {
+          <p class="muted">Buscando horarios…</p>
+        } @else {
+          <div class="slots" style="margin-top: 12px">
+            @for (time of slots(); track time) {
+              <button
+                type="button"
+                [class.secondary]="slot() !== time"
+                [class.selected]="slot() === time"
+                (click)="slot.set(time)"
+              >
+                {{ time }}
+              </button>
+            } @empty {
+              <p class="muted">No hay horarios disponibles ese día. Prueba con otra fecha.</p>
+            }
+          </div>
         }
 
         @if (slot()) {
@@ -181,7 +187,10 @@ export class BusinessPage {
       const slug = this.slug();
       this.api
         .business(slug)
-        .then((b) => this.business.set(b))
+        .then((b) => {
+          this.business.set(b);
+          this.loadSlots(); // times are shown right away, with or without a service (spec 008)
+        })
         .catch((e) => {
           if (e instanceof HttpErrorResponse && e.status === 404) {
             this.notFound.set(true);
@@ -192,8 +201,14 @@ export class BusinessPage {
     });
   }
 
+  /** Tapping the chosen service again removes it (spec 008, CA-07). */
   chooseService(service: ServiceItem): void {
-    this.service.set(service);
+    this.service.set(this.service()?.id === service.id ? null : service);
+    this.loadSlots();
+  }
+
+  clearService(): void {
+    this.service.set(null);
     this.loadSlots();
   }
 
@@ -217,7 +232,7 @@ export class BusinessPage {
     this.busy.set(true);
     try {
       const created = await this.api.request(this.slug(), {
-        serviceId: this.service()!.id,
+        serviceId: this.service()?.id ?? null,
         startsAt: `${this.date()}T${this.slot()}`,
         clientName,
         clientPhone,
@@ -252,14 +267,11 @@ export class BusinessPage {
   }
 
   private async loadSlots(): Promise<void> {
-    const service = this.service();
-    if (!service) {
-      return;
-    }
     this.slot.set(null);
     this.loadingSlots.set(true);
     try {
-      this.slots.set((await this.api.availability(this.slug(), service.id, this.date())).slots);
+      const serviceId = this.service()?.id ?? null;
+      this.slots.set((await this.api.availability(this.slug(), serviceId, this.date())).slots);
     } catch (e) {
       this.slots.set([]);
       this.error.set(apiMessage(e));

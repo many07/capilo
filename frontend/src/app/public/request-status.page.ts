@@ -17,7 +17,7 @@ import { PublicApiService, RequestStatus } from './public-api.service';
       <div class="card">
         <p><span class="badge" [class]="r.status">{{ labels[r.status] }}</span></p>
         <p><strong>{{ r.businessName }}</strong></p>
-        <p>{{ r.serviceName }}</p>
+        <p>{{ r.serviceName ?? 'Sin servicio indicado' }}</p>
         <p>{{ r.startsAt | date: 'EEEE d MMMM y' }} · {{ timeOf(r.startsAt) }} – {{ timeOf(r.endsAt) }}</p>
         @switch (r.status) {
           @case ('PENDING') { <p class="muted">El negocio todavía no ha respondido. Vuelve a abrir este enlace más tarde.</p> }

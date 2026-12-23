@@ -2,15 +2,16 @@
 
 Página web para agendar citas en salones de belleza.
 
-- Los **clientes** eligen servicio, fecha y hora en la página pública del negocio y envían una
-  solicitud; con el enlace que reciben consultan si quedó Pendiente, Confirmada o Rechazada.
+- Los **clientes** eligen fecha y hora en la página pública del negocio y envían una solicitud;
+  elegir el servicio es opcional (sin servicio, la cita ocupa 1 hora). Con el enlace que reciben
+  consultan si quedó Pendiente, Confirmada o Rechazada.
 - Los **gestores** crean su cuenta en tres pasos (correo y cédula o pasaporte; nombre de usuario,
   nombre completo y contraseña; teléfono dominicano) y la confirman con un código de 6 dígitos que
   llega al teléfono (por WhatsApp, o por SMS si WhatsApp falla). Ingresan con su **usuario o
   teléfono** y su contraseña.
 - Ya con la cuenta activa, agregan uno o varios **negocios** (nombre, dirección y RNC opcional), que
   se crean con 11 servicios por defecto y abiertos todos los días de 9:00 a.m. a 6:00 p.m., y
-  administran servicios, horarios, bloqueos, cupo por hora, solicitudes y reservas manuales. Desde "Mi perfil" pueden validar su correo (opcional).
+  administran servicios, horarios, bloqueos, cupo por hora, solicitudes y reservas manuales (también sin servicio, de 1 hora). Desde "Mi perfil" pueden validar su correo (opcional).
 - La gestión de cada negocio se navega con un menú lateral a la izquierda (grupos Gestión y Facturación).
   En **Facturación** cada negocio arma facturas simples con sus servicios (el precio se puede escribir o
   cambiar solo para esa factura), numeradas 1, 2, 3… Los precios incluyen el ITBIS de 18 %, que la
@@ -34,6 +35,7 @@ Toda la interfaz está en español y funciona en celular y en escritorio. Las ho
 | `specs/005-default-opening-hours/` | Horario por defecto al agregar un negocio |
 | `specs/006-simple-invoicing/` | Facturación simple con ITBIS incluido y descarga en PDF |
 | `specs/007-client-service-history/` | Teléfono del cliente en la factura e historial de servicios por cliente |
+| `specs/008-optional-booking-service/` | Pedir cita o crear reserva manual sin elegir un servicio (1 hora) |
 
 ## Requisitos
 
@@ -90,6 +92,9 @@ En Windows usa `mvnw.cmd` en lugar de `./mvnw`.
 >
 > **Spec 007:** la migración `V6__invoice_client_phone.sql` solo agrega a las facturas la columna
 > opcional del teléfono del cliente; las facturas existentes quedan sin teléfono.
+>
+> **Spec 008:** la migración `V7__booking_optional_service.sql` solo vuelve opcional el servicio de
+> las citas; las citas existentes conservan el suyo.
 
 Para ver los datos con DBeaver, pgAdmin o `psql`: servidor `localhost`, puerto `5434`, base `capilo`,
 usuario `capilo` y la clave de `backend/.env`. Para borrar todos los datos y empezar de cero:

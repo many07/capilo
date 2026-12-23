@@ -30,7 +30,15 @@ public class AvailabilityService {
     public static final String PAST = "El horario ya pasó.";
     public static final String NOT_ON_GRID = "La hora de inicio debe ser en punto, y cuarto, y media o menos cuarto.";
 
+    /** Length of a booking without a service, the same for every business (spec 008, RF-03). */
+    public static final int NO_SERVICE_MINUTES = 60;
+
     private static final int STEP_MINUTES = 15;
+
+    /** Minutes a booking takes: the service's duration, or {@link #NO_SERVICE_MINUTES} without one. */
+    public static int durationMinutes(ServiceOffering service) {
+        return service == null ? NO_SERVICE_MINUTES : service.durationMinutes;
+    }
 
     /**
      * Locks the business row until the transaction ends, serializing confirmations and schedule
@@ -44,8 +52,12 @@ public class AvailabilityService {
         return business;
     }
 
-    /** Start times offered for a service on a date, every 15 minutes aligned to the clock. */
+    /**
+     * Start times offered for a service on a date, every 15 minutes aligned to the clock.
+     * {@code service} may be null: the booking then takes {@link #NO_SERVICE_MINUTES}.
+     */
     public List<LocalTime> availableStarts(Business business, ServiceOffering service, LocalDate date) {
+        int minutes = durationMinutes(service);
         List<OpeningHours> ranges = OpeningHours.forDay(business.id, date.getDayOfWeek().getValue());
         if (ranges.isEmpty()) {
             return List.of();
@@ -60,8 +72,8 @@ public class AvailabilityService {
         for (OpeningHours range : ranges) {
             LocalDateTime start = firstGridSlotAtOrAfter(date.atTime(range.opensAt));
             LocalDateTime close = date.atTime(range.closesAt);
-            while (!start.plusMinutes(service.durationMinutes).isAfter(close)) {
-                LocalDateTime end = start.plusMinutes(service.durationMinutes);
+            while (!start.plusMinutes(minutes).isAfter(close)) {
+                LocalDateTime end = start.plusMinutes(minutes);
                 if (start.isAfter(now)
                         && !overlapsAny(blocks, start, end)
                         && confirmedPerHour.getOrDefault(start.getHour(), 0L) < business.hourlyQuota) {
@@ -73,7 +85,10 @@ public class AvailabilityService {
         return starts;
     }
 
-    /** Returns the reason a start time is not available, or empty when it is. */
+    /**
+     * Returns the reason a start time is not available, or empty when it is. {@code service} may be
+     * null: the booking then takes {@link #NO_SERVICE_MINUTES}.
+     */
     public Optional<String> checkSlot(Business business, ServiceOffering service, LocalDateTime start) {
         if (!PlatformClock.isOnQuarterHour(start)) {
             return Optional.of(NOT_ON_GRID);
@@ -81,7 +96,7 @@ public class AvailabilityService {
         if (!start.isAfter(PlatformClock.now())) {
             return Optional.of(PAST);
         }
-        LocalDateTime end = start.plusMinutes(service.durationMinutes);
+        LocalDateTime end = start.plusMinutes(durationMinutes(service));
         boolean insideOneRange = OpeningHours.forDay(business.id, start.getDayOfWeek().getValue()).stream()
                 .anyMatch(range -> end.toLocalDate().equals(start.toLocalDate())
                         && !start.toLocalTime().isBefore(range.opensAt)
